@@ -133,3 +133,4 @@ html{overflow-x:hidden}body{overflow-x:clip}header nav button{min-width:44px}.ad
 .tehlike{background:var(--mercan);color:var(--yazi)}.tehlike:hover{background:#ff937d}
 #teklif{position:fixed;right:24px;bottom:24px;z-index:7;width:min(350px,calc(100vw - 32px));display:grid;gap:10px;background:var(--kagit);border-radius:18px;padding:20px 22px;box-shadow:0 0 0 2px #111,0 24px 60px -24px #0006;animation:yuksel .25s ease-out}#teklif b{font-size:19px;font-weight:600;line-height:1.25}
 @media(max-width:820px){#teklif{right:16px;bottom:16px}}
+[data-yeni]{position:relative}[data-yeni]::after{content:'';position:absolute;top:7px;right:7px;width:11px;height:11px;border-radius:50%;background:var(--mercan);box-shadow:0 0 0 2px var(--zemin)}

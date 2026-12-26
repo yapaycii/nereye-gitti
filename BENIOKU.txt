@@ -38,8 +38,9 @@ Ayarlar'dan tek bir ekstreyi ya da bütün verileri silebilirsin.
 
 GÜNCELLEME VE KALDIRMA
 ----------------------
-Yeni sürüm: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün
-üzerine kopyala. Harcamaların olduğu gibi kalır.
+Windows'ta: Ayarlar > Güncellemeleri denetle > Güncellemeyi kur.
+Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu
+klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
 Kaldırmak için uygulamayı kapatıp klasörü sil; harcama verin de silinir.
 Bilgisayar açılınca başlamasını seçtiysen, önce Windows'ta Win+R ile
 "shell:startup" klasörünü açıp "Nereye Gitti" kısayolunu sil.

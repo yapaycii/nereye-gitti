@@ -1,11 +1,12 @@
 // Nereye Gitti: yalnızca bu bilgisayardan erişilen yerel sunucu. Paket kurulumu gerektirmez. Yapısı Hedef Adaları'ndan gelir.
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, spawnSync } = require('child_process');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { spawn, spawnSync } = require('child_process');
 const H = require('./public/hesap.js'), { csvOku, pdfTemizle, csvGrupla, csvTemizle, hata } = require('./oku.js'), { cevir } = require('./public/dil.js');
 
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const PORT = +arg('port') || 4190, VERI = path.resolve(arg('veri') || path.join(__dirname, '..', 'veri')), YEDEK = path.join(VERI, 'yedek'), PUB = path.join(__dirname, 'public');
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
+const SURUM = JSON.parse(fs.readFileSync(path.join(__dirname, 'surum.json'), 'utf8'));
 const F = { veri: path.join(VERI, 'veri.json'), bildirim: path.join(VERI, 'bildirim.json') };
 fs.mkdirSync(YEDEK, { recursive: true });
 
@@ -131,6 +132,34 @@ function tik() {
   } catch (e) { console.error('bildirim:', e.message); }
 }
 
+/* ---------- güncelleme: GitHub'daki son sürüm; paket yalnız o deponun sürüm sayfasından iner ---------- */
+const yeniMi = (a, b) => { const [x, y] = [a, b].map(s => String(s).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const DEPO = SURUM.denetim.replace('https://api.github.com/repos/', 'https://github.com/').replace(/latest$/, ''), UA = { 'User-Agent': 'Nereye-Gitti' };
+let sonSurum = null;
+async function guncellemeBak() {
+  let m; try { const r = await fetch(SURUM.denetim, { signal: AbortSignal.timeout(8000), headers: { ...UA, Accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error(r.status); m = await r.json(); }
+  catch { throw hata('Güncelleme bilgisi alınamadı. İnternet bağlantını kontrol et.'); }
+  const surum = String(m.tag_name).replace(/^v/i, ''), p = (m.assets || []).find(x => x.name === 'Nereye-Gitti.zip'), not = String(m.body || '');
+  sonSurum = /^\d+\.\d+\.\d+$/.test(surum) && yeniMi(surum, SURUM.surum) ? { surum, paket: WIN && String(p?.browser_download_url).startsWith(DEPO + 'download/') ? p : null } : null;
+  return { yeni: sonSurum && { surum, notlar: not.length > 280 ? not.slice(0, 280).replace(/\s+\S*$/, '') + '…' : not, kur: !!sonSurum.paket, sayfa: DEPO + 'latest' } };
+}
+async function guncellemeKur() {
+  if (!sonSurum?.paket) throw hata('Önce güncellemeleri denetle.');
+  let b; try { const r = await fetch(sonSurum.paket.browser_download_url, { signal: AbortSignal.timeout(180e3), headers: UA }); if (!r.ok) throw new Error(r.status); b = Buffer.from(await r.arrayBuffer()); } catch { throw hata('Güncelleme indirilemedi. Yeniden dene.'); }
+  const ozet = sonSurum.paket.digest; if (!b.includes('uygulama/server.js') || (ozet && ozet !== 'sha256:' + crypto.createHash('sha256').update(b).digest('hex'))) throw hata('İnen güncelleme dosyası bozuk. Yeniden dene.');
+  const kl = path.join(VERI, 'guncelleme'), zip = path.join(kl, 'Nereye-Gitti.zip'), ps = path.join(kl, 'guncelle.ps1'); fs.mkdirSync(kl, { recursive: true }); fs.writeFileSync(zip, b); fs.copyFileSync(path.join(__dirname, 'guncelle.ps1'), ps);
+  // Doğrudan çocuk süreç uygulamayla birlikte kapanır; bu yüzden Start-Process ile ayrı açılır.
+  await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -WindowStyle Hidden -ErrorAction Stop -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Zip "{1}" -Kok "{2}" -Node "{3}" -Port ${PORT}' -f $env:NG_PS, $env:NG_ZIP, $env:NG_KOK, $env:NG_NODE)`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_PS: ps, NG_ZIP: zip, NG_KOK: path.join(__dirname, '..'), NG_NODE: process.execPath } })
+    .on('error', red).on('exit', k => k ? red(hata('Güncelleme başlatılamadı. Yeniden dene.')) : tamam()));
+}
+// Tarayıcı kendi kurulumunu açmıyorsa: masaüstüne ve Başlat menüsüne, uygulamayı da başlatan kısayol.
+const BASLAT = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+async function kisayolKur() {
+  if (!WIN) throw hata('Kurulamadı. Yeniden dene.');
+  for (const ek of [[], ['-Klasor', BASLAT]]) await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `$ErrorActionPreference='Stop'; & $env:NG_PS -Port ${PORT}${ek.length ? ' -Klasor $env:NG_KL' : ''}`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_PS: path.join(__dirname, 'kisayol.ps1'), NG_KL: BASLAT } })
+    .on('error', red).on('exit', k => k ? red(hata('Kurulamadı. Yeniden dene.')) : tamam()));
+}
+
 /* ---------- HTTP ---------- */
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -147,8 +176,11 @@ const sunucu = http.createServer(async (req, res) => {
     const yol = new URL(req.url, 'http://x').pathname;
     const J = async max => { const b = await govde(req, max); try { return JSON.parse(b.toString('utf8')); } catch { throw hata('Bozuk istek'); } };
     switch (`${req.method} ${yol}`) {
-      case 'GET /api/ben': return json({ uygulama: 'nereye-gitti' });
-      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar(), kurulu: !!edgeUygulama() });
+      case 'GET /api/ben': return json({ uygulama: 'nereye-gitti', surum: SURUM.surum });
+      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar(), surum: SURUM.surum, kurulabilir: WIN, kurulu: !!edgeUygulama() || (WIN && fs.existsSync(path.join(BASLAT, 'Nereye Gitti.lnk'))) });
+      case 'GET /api/guncelleme': return json(await guncellemeBak());
+      case 'POST /api/guncelle': await guncellemeKur(); return json({ tamam: true });
+      case 'POST /api/kur': await kisayolKur(); return json({ tamam: true });
       case 'PUT /api/veri': {
         const g = await J(20e6), e = veriOku();
         if (g?.rev !== e.rev) return json({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', ...e }, 409);
@@ -192,7 +224,7 @@ let edgeOnbellek;
 function edgeUygulama() {
   if (!WIN) return null; if (edgeOnbellek?.t > Date.now() - 60e3) return edgeOnbellek.u;
   const ad = process.env.APPDATA || '', L = [], tara = (k, d) => { let D; try { D = fs.readdirSync(k, { withFileTypes: true }); } catch { return; } for (const e of D) { const y = path.join(k, e.name); if (e.isDirectory() && d < 2) tara(y, d + 1); else if (e.name.toLowerCase().endsWith('.lnk')) L.push(y); } };
-  for (const y of [path.join(ad, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(process.env.USERPROFILE || '', 'Desktop'), path.join(ad, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) tara(y, 0);
+  for (const y of [BASLAT, path.join(process.env.USERPROFILE || '', 'Desktop'), path.join(ad, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) tara(y, 0);
   let u = null;
   for (const l of L) {
     let m; try { m = fs.readFileSync(l).toString('utf16le'); } catch { continue; }
@@ -207,8 +239,11 @@ function pencereAc() {
   const u = edgeUygulama(), p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', ...(u ? [`--profile-directory=${u.profil}`, `--app-id=${u.id}`] : [`--app=${adres}`])], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));
 }
+// Kapıda eski sürüm açık kaldıysa kapatılıp yerine geçilir; aynı sürümse yalnız penceresi açılır.
+let devralindi = false;
+function devral() { devralindi = true; const yeniden = () => setTimeout(() => sunucu.listen(PORT, '127.0.0.1'), 1000); http.request(`http://127.0.0.1:${PORT}/api/kapat`, { method: 'POST', headers: { Origin: `http://127.0.0.1:${PORT}` } }, r => { r.resume(); yeniden(); }).on('error', yeniden).end(); }
 sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
-  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { if (o.includes('nereye-gitti')) { pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
+  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
 });
 sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); tik(); setInterval(tik, 10 * 60e3); });

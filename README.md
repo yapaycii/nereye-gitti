@@ -26,7 +26,9 @@ Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin b
 
 ## Güncelleme
 
-Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
+Windows'ta Ayarlar'dan **Güncellemeleri denetle**'ye, sonra **Güncellemeyi kur**'a bas. Mac'te ve 1.0.0 sürümünde uygulamayı Ayarlar'dan kapat, yeni zip'teki dosyaları klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
+
+Uygulama açılırken GitHub'dan yalnız son sürüm numarasına bakar; harcamalarından hiçbir şey gönderilmez.
 
 ## Geliştirme
 

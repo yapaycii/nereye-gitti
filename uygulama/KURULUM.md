@@ -26,7 +26,7 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 - Windows: `Start-Process -FilePath ".\Nereye Gitti.exe"` (PowerShell). Açılmazsa `cmd /c uygulama\Baslat.cmd`.
 - macOS: `open "Mac/Nereye Gitti.command"`.
 
-`http://127.0.0.1:4190/api/ben` adresi `{"uygulama":"nereye-gitti"}` döndürmeli.
+`http://127.0.0.1:4190/api/ben` adresi `{"uygulama":"nereye-gitti","surum":"..."}` döndürmeli.
 
 ## 4. İsteğe bağlı
 - "Bilgisayar açılınca arka planda başlasın mı?" Abonelik hatırlatması için uygulamanın çalışıyor olması gerekir. Evetse Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File uygulama\acilista-baslat.ps1` (kaldırmak için `-Kaldir`), macOS: `bash uygulama/acilista-baslat.sh` (`--kaldir`).
@@ -45,4 +45,4 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 - **PDF şifreli:** dosyayı açıp "PDF olarak yazdır" ile şifresiz kaydetsin.
 
 ## Güncelleme ve kaldırma
-Yeni sürüm: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün üzerine kopyala; `veri/` zip'te yoktur, olduğu gibi kalır. Kaldırma: uygulamayı kapat, açılış kaydını kaldır, sonra klasörü kullanıcı siler. Klasörle birlikte harcama verisi de gider; silmeyi sen yapma.
+Yeni sürüm: Windows'ta Ayarlar > Güncellemeleri denetle, sonra Güncellemeyi kur (1.1.0 ve sonrası). Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün üzerine kopyala; `veri/` zip'te yoktur, olduğu gibi kalır. Kaldırma: uygulamayı kapat, açılış kaydını kaldır, sonra klasörü kullanıcı siler. Klasörle birlikte harcama verisi de gider; silmeyi sen yapma.

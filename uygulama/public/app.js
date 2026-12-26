@@ -169,7 +169,7 @@ function git(e, odakla = true) {
   if (e === 'izin' && !dosyalar.length) e = 'ilk';
   ekran = e; const dolu = A.length || V.abonelikler.length;
   $('bas').innerHTML = `<button class="marka" data-git="ozet" aria-label="Nereye Gitti">${LOGO}</button>` + (dolu && e !== 'okuma' ? `<nav aria-label="${_('Sayfalar')}">${[...(A.length ? [['ozet', _('Özet')]] : []), ['abone', _('Abonelikler')], ['gruplar', _('Gruplar')]].map(([k, v]) => `<button data-git="${k}" ${k === e ? 'aria-current="page"' : ''}>${v}</button>`).join('')}${n && e !== 'onay' ? `<button data-git="onay">${_('Sorulacak ({0})', n)}</button>` : ''}</nav>` : '')
-    + (['ilk', 'okuma'].includes(e) ? '' : `<button class="dug" data-git="ilk">${_('Ekstre ekle')}</button>`) + (e === 'okuma' ? '' : ikon('ayar', _('Ayarlar'), 'data-ayarlar'));
+    + (['ilk', 'okuma'].includes(e) ? '' : `<button class="dug" data-git="ilk">${_('Ekstre ekle')}</button>`) + (e === 'okuma' ? '' : ikon('ayar', yeniSurum ? _('Ayarlar, yeni sürüm var') : _('Ayarlar'), `data-ayarlar ${yeniSurum ? 'data-yeni' : ''}`));
   $('ana').innerHTML = (uyari ? `<p class="uyari" role="alert" style="margin-bottom:20px">${esc(uyari)}</p>` : '') + CIZ[e](); uyari = ''; grafikCiz();
   if (e === 'ozet' && kutla) { kutla = false; canlandir($('ana'), 'kutla'); say($('toplam'), toplam(V, don())); setTimeout(() => $('ana').classList.remove('kutla'), 1800); setTimeout(teklifEt, 2500); }
   else if (e !== onceEkran) canlandir($('ana'), SIRA.indexOf(e) >= SIRA.indexOf(onceEkran) ? 'sagdan' : 'soldan');
@@ -273,20 +273,38 @@ const ayarPenceresi = () => ({ baslik: _('Ayarlar'), ic: `<fieldset class="secen
   <label>${_('Para birimi')}<select name="para" data-ayarla>${Object.entries(PARA).map(([k, y]) => `<option value="${k}" ${V.ayar.para === k ? 'selected' : ''}>${new Intl.DisplayNames(yer(), { type: 'currency' }).of(k)} (${y})</option>`).join('')}</select><small class="soft" style="font-weight:400">${_('Tutarlar çevrilmez, yalnız yazılışı değişir.')}</small></label>
   <label class="tik"><input type="checkbox" name="kurus" data-ayarla ${V.ayar.kurus ? 'checked' : ''}>${_('Kuruşları her yerde göster')}</label>
   <label class="tik"><input type="checkbox" name="bildirim" data-ayarla ${V.ayar.bildirim ? 'checked' : ''}>${_('Abonelik yenilenmeden önce haber ver')}</label>
-  <div class="ayaralt"><b>${_('Bilgisayara kurulum')}</b>${kurBolum()}</div>
+  ${kurulum || kurulabilir || kurulu ? `<div class="ayaralt"><b>${_('Bilgisayara kurulum')}</b>${kurBolum()}</div>` : ''}
+  <div class="ayaralt"><b>${_('Sürüm')} ${esc(surum)}</b><div><button type="button" class="dug cizgili" data-denetle>${ik('iade')}${_('Güncellemeleri denetle')}</button></div><div id="guncs" class="ic" role="status">${guncYazi()}</div></div>
   <div class="ayaralt"><b>${_('Verilerin')}</b><div class="sira"><button type="button" class="dug cizgili" data-ekstreler>${ik('dosya')}${_('Ekstreler')}</button><button type="button" class="dug cizgili" data-yedekler>${ik('iade')}${_('Yedekten dön')}</button><button type="button" class="dug cizgili" data-temizle>${ik('cop')}${_('Bütün verileri sil')}</button></div></div>
   <div class="ayaralt"><div class="sira"><button type="button" class="dug cizgili" data-uygkapat>${ik('guc')}${_('Uygulamayı kapat')}</button></div><small class="soft">${_('Pencereyi kapatınca uygulama arkada çalışmaya devam eder, abonelikleri böyle haber verir.')}</small></div>` });
-// Tarayıcı kurulabilir dediğinde kendi penceresini saklar; Kur'a basılınca o açılır.
-let kurulum = null, kurulu = false;
-const kurBolum = () => kurulu ? `<p>${_('Uygulama bilgisayarına kurulu.')}</p><small class="soft">${_('Hep elinin altında dursun istersen uygulama açıkken görev çubuğundaki simgesine sağ tıklayıp sabitle.')} ${_('Simge açılmazsa uygulama kapalıdır; önce klasöründeki Nereye Gitti dosyasına çift tıkla.')}</small>`
-  : kurulum ? `<small class="soft">${_('Kendi simgesiyle görev çubuğunda durur.')}</small><div><button type="button" class="dug" data-kur>${ik('indir')}${_('Bilgisayara kur')}</button></div>`
-  : `<small class="soft">${_('{0} adresini Edge ya da Chrome\'da aç, adres çubuğunun sağındaki yükleme simgesine bas.', location.host)}</small>`;
-async function kur() { const k = kurulum; kurulum = null; $('teklif').hidden = true; if ($('pencere').open) $('pencere').close(); await k?.prompt(); }
+// Tarayıcı kurulabilir dediğinde kendi penceresini saklar, Kur'a basılınca o açılır; demediyse sunucu kısayolları koyar.
+let kurulum = null, kurulu = false, kurulabilir = false, surum = '', yeniSurum = null;
+const kurBolum = () => kurulu ? `<p>${_('Uygulama bilgisayarına kurulu.')}</p><small class="soft">${_('Hep elinin altında dursun istersen uygulama açıkken görev çubuğundaki simgesine sağ tıklayıp sabitle.')}</small>`
+  : `<small class="soft">${_('Kendi simgesiyle açılır.')}</small><div><button type="button" class="dug" data-kur>${ik('indir')}${_('Bilgisayara kur')}</button></div>`;
+async function kur(b) {
+  b.disabled = true; for (let i = 0; i < 15 && !kurulum; i++) await new Promise(r => setTimeout(r, 100));
+  const k = kurulum; kurulum = null; $('teklif').hidden = true; if ($('pencere').open) $('pencere').close();
+  if (k) return k.prompt();
+  await sunucudan('/api/kur', { method: 'POST' }); kurulu = true; haber(_('Kuruldu. Masaüstünde ve Başlat menüsünde bulabilirsin.'));
+}
+const guncYazi = () => !yeniSurum ? '' : `<p><b>${_('Yeni sürüm: {0}', esc(yeniSurum.surum))}</b> ${esc(yeniSurum.notlar)}</p><div>${yeniSurum.kur ? `<button type="button" class="dug" data-guncelle>${ik('indir')}${_('Güncellemeyi kur')}</button>` : `<a href="${esc(yeniSurum.sayfa)}" target="_blank" rel="noopener">${_('Sürüm sayfasını aç')}</a>`}</div>`;
+const guncDe = ic => { const e = $('guncs'); if (e) e.innerHTML = ic; };
+async function denetle(b) {
+  b.disabled = true; guncDe(`<p class="soft">${_('Bakılıyor…')}</p>`);
+  try { yeniSurum = (await sunucudan('/api/guncelleme')).yeni; guncDe(guncYazi() || `<p class="uygun">${_('En son sürümü kullanıyorsun.')}</p>`); } catch (e) { guncDe(`<p class="uyari">${esc(e instanceof TypeError ? _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.') : e.message)}</p>`); }
+  b.disabled = false;
+}
+async function guncelle() {
+  const v = yeniSurum.surum, bas = Date.now(); guncDe(`<p>${_('Güncelleme kuruluyor. Uygulama birkaç saniye içinde yeni sürümle açılacak, verilerin kalır.')}</p>`);
+  try { await kuyruk; await sunucudan('/api/guncelle', { method: 'POST' }); } catch (e) { return guncDe(`<p class="uyari">${esc(e instanceof TypeError ? _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.') : e.message)}</p>${guncYazi()}`); }
+  const bak = async () => { try { if ((await sunucudan('/api/ben')).surum === v) return location.reload(); } catch { } if (Date.now() - bas < 90e3) setTimeout(bak, 1500); else guncDe(`<p class="uyari">${_('Güncelleme bitmedi. Klasöründeki Nereye Gitti dosyasına çift tıklayıp yeniden dene.')}</p>`); };
+  setTimeout(bak, 2000);
+}
 // İlk özetten sonra bir kez sorulur; "Şimdi değil" denirse Ayarlar'da durur.
 function teklifEt() {
-  if (!kurulum || kurulu || ekran !== 'ozet' || $('pencere').open || localStorage.getItem('kur-soruldu')) return;
+  if (!(kurulum || kurulabilir) || kurulu || ekran !== 'ozet' || $('pencere').open || localStorage.getItem('kur-soruldu')) return;
   localStorage.setItem('kur-soruldu', '1');
-  $('teklif').innerHTML = `<b id="teklifb">${_('Nereye Gitti\'yi bilgisayarına kurabilirsin')}</b><p>${_('Kendi simgesiyle görev çubuğunda durur.')}</p><div class="sira"><button class="dug" data-kur>${ik('indir')}${_('Kur')}</button><button class="duz" data-teklifkapat>${_('Şimdi değil')}</button></div>`; $('teklif').hidden = false;
+  $('teklif').innerHTML = `<b id="teklifb">${_('Nereye Gitti\'yi bilgisayarına kurabilirsin')}</b><p>${_('Kendi simgesiyle açılır.')}</p><div class="sira"><button class="dug" data-kur>${ik('indir')}${_('Kur')}</button><button class="duz" data-teklifkapat>${_('Şimdi değil')}</button></div>`; $('teklif').hidden = false;
 }
 const ekstreler = () => [...V.ekstreler, ...(V.islemler.some(x => ekstredeMi(x, 'eski')) ? [{ id: 'eski', ad: '' }] : [])];
 const ekstreAd = s => s.id === 'eski' ? _('Daha önce eklediklerin') : s.ad || _('Ekstre');
@@ -383,7 +401,9 @@ document.addEventListener('click', e => {
   else if ('tumu' in d) { ara = ''; pencere(tumPenceresi); }
   else if ('yedekler' in d) sunucudan('/api/yedekler').then(L => { yedekler = L; pencere(yedekPenceresi); }).catch(sorun);
   else if (d.yedek) yedegeDon(d.yedek).catch(sorun);
-  else if ('kur' in d) kur().catch(sorun);
+  else if ('kur' in d) kur(b).catch(sorun);
+  else if ('denetle' in d) denetle(b);
+  else if ('guncelle' in d) guncelle();
   else if ('teklifkapat' in d) $('teklif').hidden = true;
   else if ('ekstreler' in d) pencere(ekstrePenceresi);
   else if (d.ekstresil) { const v = structuredClone(V), ad = ekstreAd(ekstreler().find(s => s.id === d.ekstresil)); ekstreSil(V, d.ekstresil); gun = ''; sonuc = null; haber(_('{0} silindi.', ad), v); yigin = [null]; bitir(); }
@@ -427,5 +447,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape') return; $('teklif').h
 
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; });
 addEventListener('appinstalled', () => { kurulum = null; kurulu = true; $('teklif').hidden = true; });
-fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; git('ozet', false); })
+fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; kurulabilir = !!o.kurulabilir; surum = o.surum || ''; git('ozet', false); })
+  // Açılışta sessizce bakılır; yeni sürüm varsa dişlide nokta çıkar.
+  .then(() => sunucudan('/api/guncelleme').then(r => { yeniSurum = r.yeni; if (yeniSurum) document.querySelector('[data-ayarlar]')?.setAttribute('data-yeni', ''); }).catch(() => { }))
   .catch(() => { uyari = _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.'); git('ilk', false); });
