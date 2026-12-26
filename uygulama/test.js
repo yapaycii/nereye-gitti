@@ -24,13 +24,14 @@ test('CSV: kodlama, gelir, kart ve IBAN', () => {
 });
 test('PDF cevabı: toplam kontrolü, gelir, iade, tanınmayan', () => {
   const i = (aciklama, tutar, grup, x = {}) => ({ tarih: '2026-12-03', aciklama, tutar, giren: false, grup, emin: true, ...x });
-  const c = { tur: 'hesap', ilkBakiye: 1000, sonBakiye: 1759.7, islemler: [i('MARKET', 200.1, 'market'), i('IADE', 10, 'market', { giren: true }), i('MAAS', 1000, 'sayma', { giren: true }), i('KART BORCU', 50, 'sayma'), i('NE BU', .2, 'market', { emin: false })] };
+  const c = { tur: 'hesap', ilkBakiye: 1000, sonBakiye: 1759.7, islemler: [i('MARKET', 200.1, 'market'), i('IADE', 10, 'market', { giren: true }), i('MAAS', 1000, 'gelir', { giren: true }), i('KART BORCU', 50, 'sayma'), i('NE BU', .2, 'market', { emin: false })] };
   const r = O.pdfTemizle(c, GR); assert.deepEqual([r.durum, r.fark, r.okunan], ['tam', 0, 5]);
-  assert.deepEqual(r.islemler.map(x => [x.ham, x.tutar, x.g]), [['MARKET', 200.1, 'market'], ['IADE', -10, 'market'], ['KART BORCU', 50, '-'], ['NE BU', .2, '?']]);
+  assert.deepEqual(r.islemler.map(x => [x.ham, x.tutar, x.g]), [['MARKET', 200.1, 'market'], ['IADE', -10, 'market'], ['MAAS', -1000, '+'], ['KART BORCU', 50, '-'], ['NE BU', .2, '?']]);
   const eksik = O.pdfTemizle({ ...c, islemler: c.islemler.slice(1) }, GR); assert.deepEqual([eksik.durum, eksik.fark], ['fark', 200.1]);
   assert.equal(O.pdfTemizle({ ...c, sonBakiye: null }, GR).durum, 'yok');
   assert.equal(O.pdfTemizle({ tur: 'kart', ilkBakiye: 100, sonBakiye: 150, islemler: [i('A', 150, 'market'), i('ODEME', 100, 'sayma', { giren: true })] }, GR).durum, 'tam');
   assert.equal(O.pdfTemizle({ ...c, islemler: [...c.islemler, i('X', -5, 'market')] }, GR).durum, 'fark', 'okunamayan satır saklanmaz');
+  assert.deepEqual(O.pdfTemizle({ islemler: [i('A', 5, 'gelir'), i('B', 5, 'gelir', { giren: true, emin: false })] }, GR).islemler.map(x => x.g), ['?', '?'], 'çıkan para gelir olamaz');
   assert.equal(O.pdfTemizle({ islemler: [i('A', 5, 'olmayan')] }, GR).islemler[0].g, '?'); assert.deepEqual(O.pdfTemizle(null, GR).islemler, []);
 });
 test('CSV kararı: tutar dosyadan gelir, eksik karar sorulur', () => {
@@ -64,6 +65,20 @@ test('gruplar: toplam, iade, birleştirme, aynı ad, yarım ay', () => {
   assert.equal(H.grupAc(v, ' MARKET ', kimlik).id, 'market'); const g = H.grupAc(v, 'Kedi', kimlik); H.grupla(v, v.islemler.at(-1), g.id, true, kimlik);
   H.grupBirlestir(v, g.id, 'diger'); assert.equal(H.grupToplam(v, 'diger', '2026-12'), 10); assert.equal(v.kurallar.B, 'diger'); assert.equal(v.gruplar.length, 8);
   v.gruplar.find(x => x.id === 'market').say = false; assert.equal(H.toplam(v, '2026-12'), 10);
+});
+test('gelir: toplam, takvim, gidenle gelenin kuralı ayrı', () => {
+  const v = kur(is('2026-12-01', 'MAAS', -1000, '+'), is('2026-12-03', 'A KAYA', -50, '?'), is('2026-12-03', 'A KAYA', 70, 'diger'), is('2026-12-04', 'KART', 999, '-'));
+  H.grupla(v, v.islemler[1], '+', true, kimlik); assert.equal(v.islemler[2].g, 'diger'); assert.equal(H.gelir(v, '2026-12'), 1050); assert.equal(H.gelir(v, '2026-11'), 0); assert.equal(H.toplam(v, '2026-12'), 70);
+  assert.deepEqual(H.gunler(v, '2026-12')['2026-12-03'], { cikan: 70, giren: 50, adet: 2 }); assert.equal(H.gunler(v, '2026-12')['2026-12-04'].cikan, 0);
+  const s = H.aktar(v, [[is('2027-01-03', 'A KAYA', -20, '?'), is('2027-01-03', 'A KAYA', 5, '?')]], kimlik).veri; assert.deepEqual(s.islemler.slice(-2).map(x => x.g), ['+', '?']);
+});
+test('elle eklenen: ekstrede çıkınca tek sayılır, ay karşılaştırmasını bozmaz', () => {
+  let v = kur(is('2026-11-01', 'A', 10), is('2026-12-02', 'A', 10), is('2026-12-10', 'A', 10)); v.islemler.push({ id: 'e', elle: true, ...is('2026-12-28', 'pazar', 200, 'yeme') });
+  assert.equal(H.onceki(v, '2026-12').gun, 10); const r = H.aktar(v, [[is('2026-12-28', 'MANAV LTD', 200)]], kimlik); assert.equal(r.yeni, 0);
+  assert.deepEqual(r.veri.islemler.filter(x => x.tutar === 200).map(x => [x.id, x.ham, x.g, x.elle]), [['e', 'MANAV LTD', 'yeme', undefined]]);
+});
+test('harita: çok küçük paylar da okunur boyda kalır, taşmaz', () => {
+  for (const [W, Y] of [[1136, 400], [339, 520]]) { const B = H.bol([15903372, 201112, 200000, 14400, 5000, 2560], W, Y, x => x); assert.ok(B.every(b => b.x + b.w < W + .01 && b.y + b.h < Y + .01 && b.w > 60 && b.h > 45), JSON.stringify(B)); }
 });
 test('ilk sürümün verisi açılır', () => {
   const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });

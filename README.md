@@ -1,6 +1,6 @@
 # Nereye Gitti
 
-Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, aboneliklerini bulur.
+Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, gelirini ve aboneliklerini bulur. Harcama, gelir ve aboneliği elle de ekleyebilir, takvimden tek bir güne bakabilirsin.
 
 **Durum:** geliştiriliyor, henüz yayınlanmadı. Kurulum paketi yok.
 
@@ -11,6 +11,7 @@ Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını 
 - Harcamaların bu klasördeki `veri` klasöründe durur; değişiklik yaptığın günlerde bir yedeği alınır.
 - **PDF ekstre** olduğu gibi, içindeki bütün işlemlerle kendi Claude hesabına gönderilir.
 - **CSV ekstreden** yalnız açıklama ve tutar gönderilir; kart numarası ve IBAN silinir. İstersen hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
+- Elle yazdığın bir harcama sonradan aynı gün ve aynı tutarla ekstrede çıkarsa iki kez sayılmaz.
 - Ekstre dosyası kaydedilmez. Sen "Gönder ve grupla" demeden hiçbir şey gönderilmez.
 - Yazı tipi şimdilik Google Fonts'tan yüklenir.
 

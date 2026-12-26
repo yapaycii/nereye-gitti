@@ -47,11 +47,10 @@ function csvOku(b) {
   return L;
 }
 
-/* İşlem: { tarih, ham, tutar, g, ab? }. g: grup kimliği, '?' sorulacak, '-' harcama değil. İade eksi tutarla gelir. ab: { ad, donem } abonelikse. */
+/* İşlem: { tarih, ham, tutar, g, ab? }. g: grup kimliği, '+' gelir, '-' sayılmaz, '?' sorulacak. Giren para eksi tutarla gelir. ab: { ad, donem } abonelikse. */
 const abone = x => { const ad = String(x?.abonelik ?? '').trim().slice(0, 60); return ad ? { ad, donem: x.donem === 'yıl' ? 'yıl' : 'ay' } : undefined; };
-const karar = (x, gruplar) => x?.grup === 'sayma' ? '-' : x?.emin === true && gruplar.some(g => g.id === x.grup) ? x.grup : '?';
-// Gelir hiç alınmaz; giren para yalnız bir harcamanın iadesiyse gruba eksi yazılır.
-const islem = (r, x, gruplar) => { const g = karar(x, gruplar), ab = abone(x); if (r.giren && (g === '-' || g === '?')) return []; return [{ tarih: r.tarih, ham: r.ham, tutar: r.giren ? -r.tutar : r.tutar, g, ...(ab && !r.giren ? { ab } : {}) }]; };
+const karar = (x, giren, gruplar) => x?.grup === 'sayma' ? '-' : x?.grup === 'gelir' && giren && x.emin === true ? '+' : x?.emin === true && gruplar.some(g => g.id === x.grup) ? x.grup : '?';
+const islem = (r, x, gruplar) => { const ab = abone(x); return { tarih: r.tarih, ham: r.ham, tutar: r.giren ? -r.tutar : r.tutar, g: karar(x, r.giren, gruplar), ...(ab && !r.giren ? { ab } : {}) }; };
 
 const kurus = n => Math.round(Number(n) * 100);
 function pdfTemizle(s, gruplar) {
@@ -59,9 +58,9 @@ function pdfTemizle(s, gruplar) {
   // Baştaki bakiye ile işlemlerin toplamı sondaki bakiyeyi vermeli; vermiyorsa okuma eksik ya da yanlıştır.
   const say = v => typeof v === 'number' && Number.isFinite(v), var_ = say(s?.ilkBakiye) && say(s?.sonBakiye), yon = s?.tur === 'kart' ? 1 : -1;
   const fark = var_ ? Math.abs(kurus(s.ilkBakiye) + yon * D.reduce((t, { r }) => t + (r.giren ? -1 : 1) * kurus(r.tutar), 0) - kurus(s.sonBakiye)) / 100 : 0;
-  return { islemler: D.flatMap(({ x, r }) => islem(r, x, gruplar)), okunan: D.length, durum: !var_ ? 'yok' : fark || D.length < L.length ? 'fark' : 'tam', fark };
+  return { islemler: D.map(({ x, r }) => islem(r, x, gruplar)), okunan: D.length, durum: !var_ ? 'yok' : fark || D.length < L.length ? 'fark' : 'tam', fark };
 }
 // CSV'de tutarlar dosyadan gelir; Claude'a her açıklama bir kez, numarasıyla sorulur.
 function csvGrupla(L) { const G = new Map(); for (const r of L) { const k = (r.giren ? '+' : '') + (anahtar(r.ham) || r.ham); G.set(k, [...(G.get(k) || []), r]); } return [...G.values()]; }
-function csvTemizle(s, G, gruplar) { const C = new Map((Array.isArray(s?.kararlar) ? s.kararlar : []).map(x => [x?.no, x])); return G.flatMap((g, i) => g.flatMap(r => islem(r, C.get(i + 1), gruplar))); }
+function csvTemizle(s, G, gruplar) { const C = new Map((Array.isArray(s?.kararlar) ? s.kararlar : []).map(x => [x?.no, x])); return G.flatMap((g, i) => g.map(r => islem(r, C.get(i + 1), gruplar))); }
 module.exports = { tarihOku, tutarOku, csvOku, maskele, pdfTemizle, csvGrupla, csvTemizle, hata };
