@@ -14,10 +14,11 @@ const Grafik = (() => {
     }).join('')}</ul>`;
   }
 
+  // Çok küçük dilim de seçilebilsin diye en az belli bir yay alır; gerçek oran ve tutar listede yazar.
   function pasta(L, { tl, yazi, orta, yuzde = String }) {
-    const S = sirala(L), top = S.reduce((q, x) => q + x.t, 0), R = 100, r = 62; let a = -Math.PI / 2;
+    const S = sirala(L), top = S.reduce((q, x) => q + x.t, 0), pay = x => Math.max(x.t, top * Math.min(.035, .6 / S.length)), yay = S.reduce((q, x) => q + pay(x), 0), R = 100, r = 62; let a = -Math.PI / 2;
     const n = (q, y) => `${(q * Math.cos(y)).toFixed(2)} ${(q * Math.sin(y)).toFixed(2)}`;
-    const dilim = S.map(x => { const d = Math.min(x.t / top, .9999) * 2 * Math.PI, b = a + d, u = d > Math.PI ? 1 : 0, y = `<path ${x.veri} data-ipucu="${yazi(x)}" fill="${x.renk}" d="M${n(R, a)}A${R} ${R} 0 ${u} 1 ${n(R, b)}L${n(r, b)}A${r} ${r} 0 ${u} 0 ${n(r, a)}Z"/>`; a = b; return y; }).join('');
+    const dilim = S.map(x => { const d = Math.min(pay(x) / yay, .9999) * 2 * Math.PI, b = a + d, u = d > Math.PI ? 1 : 0, y = `<path ${x.veri} data-ipucu="${yazi(x)}" fill="${x.renk}" d="M${n(R, a)}A${R} ${R} 0 ${u} 1 ${n(R, b)}L${n(r, b)}A${r} ${r} 0 ${u} 0 ${n(r, a)}Z"/>`; a = b; return y; }).join('');
     return `<div class="pasta"><div class="halka"><svg viewBox="-103 -103 206 206" aria-hidden="true">${dilim}</svg><p>${orta[0]}<b>${orta[1]}</b></p></div>
       <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="soft">${yuzde(Math.round(yuz(x.t, top)) || '&lt;1')}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
   }
@@ -27,9 +28,9 @@ const Grafik = (() => {
     const ic = sinir ? Math.min(t, sinir) : t;
     return `<span class="olcu ${sinir && t > sinir ? 'icinde' : s}" aria-hidden="true"><i style="width:${Math.max(0, yuz(ic, en))}%"></i>${sinir && t > sinir ? `<i class="asti" style="width:${yuz(t - sinir, en)}%"></i>` : ''}${sinir && sinir <= en ? `<u style="left:${yuz(sinir, en)}%"></u>` : ''}</span>`;
   }
-  function cubuk(L, { tl, yazi, ust }) {
-    const S = [...ust, ...sirala(L)], en = Math.max(...S.map(x => Math.max(x.t, Math.min(x.sinir || 0, x.t * 4))));
-    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${x.isaret || ''}${tl(x.t)}</span></button></li>`).join('')}</ul>`;
+  function cubuk(L, { tl, yazi }) {
+    const S = sirala(L), en = Math.max(...S.map(x => Math.max(x.t, Math.min(x.sinir || 0, x.t * 4))));
+    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${tl(x.t)}</span></button></li>`).join('')}</ul>`;
   }
 
   // Eksen için, verinin hemen üstünde yuvarlak bir sınır.

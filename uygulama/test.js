@@ -110,6 +110,9 @@ test('tek gün toplamı ve önümüzdeki ayların abonelik ödemeleri', () => {
 test('grafik: sınır çizgisi, eksen, akış toplamı', () => {
   const G = require('./public/grafik.js'); assert.match(G.olcu(150, 100, 200, 'asti'), /width:50%.*asti" style="width:25%.*left:50%/); assert.doesNotMatch(G.olcu(50, 0, 100, 'yok'), /<u/); assert.deepEqual([7, 12, 2400, 60000].map(G.yuvarla), [8, 15, 2500, 60000]);
   globalThis.Hesap = H; const A = { tl: String, yazi: x => x.ad }, L = [{ ad: 'a', t: 70, renk: '#1' }, { ad: 'b', t: 50, renk: '#2' }], h = G.akis([{ ad: 'g', t: 100, renk: '#3' }, { ad: 'f', t: 20, renk: '#4' }], L, 800, A); assert.equal(h.match(/<path/g).length, 3); assert.doesNotMatch(h + G.pasta([L[0]], { ...A, orta: ['', ''] }), /NaN/);
+  // Küçük dilim seçilebilir boyda kalır, yazan yüzde gerçek orandır; çubukların ölçeğini en büyük harcama belirler.
+  const p = G.pasta([{ ad: 'a', t: 997, renk: '#1' }, { ad: 'b', t: 3, renk: '#2' }], { ...A, orta: ['', ''] }), [, x, y] = p.match(/fill="#2" d="M(\S+) (\S+)A/); assert.ok(Math.hypot(+x, +y + 100) > 20); assert.match(p, /&lt;1/);
+  assert.match(G.cubuk(L.map(x => ({ ...x, s: 'yok' })), A), /width:100%/);
 });
 test('ilk sürümün verisi açılır', () => {
   const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });

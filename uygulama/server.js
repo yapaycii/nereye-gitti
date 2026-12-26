@@ -133,7 +133,7 @@ function tik() {
 
 /* ---------- HTTP ---------- */
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
-const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 let okunuyor = false;
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const govde = (req, max) => new Promise((res, rej) => { const l = []; let n = 0; req.on('data', d => { n += d.length; if (n <= max) l.push(d); }); req.on('end', () => n > max ? rej(Object.assign(hata('Dosyalar çok büyük. Toplam 20 MB\'ı geçmesin.'), { kod: 413 })) : res(Buffer.concat(l))); req.on('error', rej); });

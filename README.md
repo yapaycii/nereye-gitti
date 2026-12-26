@@ -13,7 +13,7 @@ Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını 
 - **CSV ekstreden** yalnız açıklama ve tutar gönderilir; kart numarası ve IBAN silinir. İstersen hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
 - Elle yazdığın bir harcama sonradan aynı gün ve aynı tutarla ekstrede çıkarsa iki kez sayılmaz.
 - Ekstre dosyası kaydedilmez. Sen "Gönder ve grupla" demeden hiçbir şey gönderilmez.
-- Yazı tipi şimdilik Google Fonts'tan yüklenir.
+- Yazı tipi (Gabarito, SIL OFL lisanslı) uygulamanın içindedir; internetten bir şey yüklenmez.
 
 ## Doğruluk
 Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin başındaki ve sonundaki bakiyeyle karşılaştırılır; tutmazsa bir kez daha okunur, yine tutmazsa fark ekranda yazar.
