@@ -108,7 +108,7 @@ function git(e, odak = true) {
   const A = aylar(V), n = sorular().length; if (!A.includes(ay)) ay = A.at(-1) || bugun().slice(0, 7);
   if (e === 'onay' && !n) e = 'ozet';
   if (e === 'grup' && grup !== '-' && !gr(grup)) e = 'gruplar';
-  if (e === 'ozet' && !A.length) e = V.abonelikler.length ? 'abone' : 'ilk';
+  if (e === 'ozet' && !A.length) e = 'ilk';
   if (e === 'izin' && !dosyalar.length) e = 'ilk';
   ekran = e; const dolu = A.length || V.abonelikler.length;
   $('bas').innerHTML = '<b>Nereye Gitti</b>' + (dolu && e !== 'okuma' ? [...(A.length ? [['ozet', 'Özet']] : []), ['abone', 'Abonelikler'], ['gruplar', 'Gruplar']].map(([k, v]) => `<button data-git="${k}" ${k === e || (k === 'ozet' && e === 'grup') ? 'aria-current="page"' : ''}>${v}</button>`).join('') : '')
