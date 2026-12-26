@@ -7,19 +7,19 @@ const Grafik = (() => {
   const yuz = (a, b) => b ? a / b * 100 : 0, sirala = L => [...L].sort((a, b) => b.t - a.t);
   const ozn = (x, yazi) => `${x.veri} data-ipucu="${yazi(x)}" aria-label="${yazi(x)}"`;
 
-  function harita(L, W, Y, { tl, yazi }) {
+  function harita(L, W, Y, { tl, kisa = tl, yazi }) {
     return `<ul class="harita">${Hesap.bol(L, W, Y, x => x.t).map(({ a, ...b }, i) => {
-      const dar = b.w < 100 || b.h < 72, ic = b.w - (dar ? 19 : 36), sig = (n, k) => ic / (n * k), f = Math.min(60, Math.sqrt(b.w * b.h) / 6.2, sig(tl(a.t).length, .54)), uzun = a.ad.split(' ').reduce((q, k) => Math.max(q, k.length), 0);
-      return `<li style="--i:${i}"><button class="blok ${a.s}${dar ? ' dar' : ''}" ${ozn(a, yazi)} style="left:${b.x / W * 100}%;top:${b.y / Y * 100}%;width:${b.w / W * 100}%;height:${b.h / Y * 100}%"><span><span><span class="ad" style="font-size:${Math.max(12, Math.min(22, Math.max(15, f * .55), sig(uzun, .6)))}px">${a.ad}</span>${a.z && b.w > 130 && b.h > 110 ? `<span class="zam" style="margin-top:6px">${a.z}</span>` : ''}</span>${b.h > 56 && f >= 12 ? `<span class="tut" style="font-size:${f}px">${tl(a.t)}</span>` : ''}</span></button></li>`;
+      const dar = b.w < 100 || b.h < 72, ic = b.w - (dar ? 19 : 36), sig = (n, k) => ic / (n * k), tutar = sig(tl(a.t).length, .54) < 12 ? kisa(a.t) : tl(a.t), f = Math.min(60, Math.sqrt(b.w * b.h) / 6.2, sig(tutar.length, .54)), uzun = a.ad.split(' ').reduce((q, k) => Math.max(q, k.length), 0);
+      return `<li style="--i:${i}"><button class="blok ${a.s}${dar ? ' dar' : ''}" ${ozn(a, yazi)} style="left:${b.x / W * 100}%;top:${b.y / Y * 100}%;width:${b.w / W * 100}%;height:${b.h / Y * 100}%"><span><span><span class="ad" style="font-size:${Math.max(12, Math.min(22, Math.max(15, f * .55), sig(uzun, .6)))}px">${a.ad}</span>${a.z && b.w > 130 && b.h > 110 ? `<span class="zam" style="margin-top:6px">${a.z}</span>` : ''}</span>${b.h > 56 && f >= 12 ? `<span class="tut" style="font-size:${f}px">${tutar}</span>` : ''}</span></button></li>`;
     }).join('')}</ul>`;
   }
 
-  function pasta(L, { tl, yazi, orta }) {
+  function pasta(L, { tl, yazi, orta, yuzde = String }) {
     const S = sirala(L), top = S.reduce((q, x) => q + x.t, 0), R = 100, r = 62; let a = -Math.PI / 2;
     const n = (q, y) => `${(q * Math.cos(y)).toFixed(2)} ${(q * Math.sin(y)).toFixed(2)}`;
     const dilim = S.map(x => { const d = Math.min(x.t / top, .9999) * 2 * Math.PI, b = a + d, u = d > Math.PI ? 1 : 0, y = `<path ${x.veri} data-ipucu="${yazi(x)}" fill="${x.renk}" d="M${n(R, a)}A${R} ${R} 0 ${u} 1 ${n(R, b)}L${n(r, b)}A${r} ${r} 0 ${u} 0 ${n(r, a)}Z"/>`; a = b; return y; }).join('');
     return `<div class="pasta"><div class="halka"><svg viewBox="-103 -103 206 206" aria-hidden="true">${dilim}</svg><p>${orta[0]}<b>${orta[1]}</b></p></div>
-      <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="soft">%${Math.round(yuz(x.t, top)) || '<1'}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
+      <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="soft">${yuzde(Math.round(yuz(x.t, top)) || '&lt;1')}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
   }
 
   // Sınır kesik çizgiyle durur; aşan kısım ayrı renktedir. en: çubuğun tamamının karşılığı.
@@ -29,7 +29,7 @@ const Grafik = (() => {
   }
   function cubuk(L, { tl, yazi, ust }) {
     const S = [...ust, ...sirala(L)], en = Math.max(...S.map(x => Math.max(x.t, Math.min(x.sinir || 0, x.t * 4))));
-    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${tl(x.t)}</span></button></li>`).join('')}</ul>`;
+    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${x.isaret || ''}${tl(x.t)}</span></button></li>`).join('')}</ul>`;
   }
 
   // Eksen için, verinin hemen üstünde yuvarlak bir sınır.
@@ -48,8 +48,8 @@ const Grafik = (() => {
     let ye = -99; for (const q of N) ye = q.l = Math.max(q.y + q.b / 2, ye + 40);
     let i = 0, bant = ''; for (const h of H) { let kalan = h.x.t, hy = h.y; while (kalan > .005 && N[i]) { const p = Math.min(kalan, N[i].t - N[i].d), b0 = N[i].y + N[i].d * k, b = p * k, v = p / h.x.t * h.b;
       bant += `<path ${h.x.veri} data-ipucu="${yazi(h.x)}" fill="${h.x.renk}" d="M${x0} ${b0}C${orta} ${b0} ${orta} ${hy} ${x1} ${hy}V${hy + v}C${orta} ${hy + v} ${orta} ${b0 + b} ${x0} ${b0 + b}Z"/>`; hy += v; N[i].d += p; kalan -= p; if (N[i].t - N[i].d < .005) i++; } }
-    return `<div class="akis" style="height:${y}px"><svg width="${W}" height="${y}" aria-hidden="true"><g class="bant">${bant}</g>${N.map(q => `<rect y="${q.y}" width="${x0}" height="${q.b}" rx="4" fill="${q.renk}"/>`).join('')}${H.map(h => `<rect x="${x1}" y="${h.y}" width="8" height="${h.b}" rx="2" fill="${h.x.renk}"/>`).join('')}</svg>
-      ${N.map(q => `<p style="left:${x0 + 10}px;top:${q.l}px">${q.ad}<b>${tl(q.t)}</b></p>`).join('')}${H.map(h => `<button ${ozn(h.x, yazi)} style="left:${x1 + 16}px;top:${h.m}px;width:${sag - 16}px"><span>${h.x.ad}</span><b>${tl(h.x.t)}</b></button>`).join('')}</div>`;
+    return `<div class="akis" style="height:${Math.max(y, ye + 22)}px"><svg width="${W}" height="${y}" aria-hidden="true"><g class="bant">${bant}</g>${N.map(q => `<rect y="${q.y}" width="${x0}" height="${q.b}" rx="4" fill="${q.renk}"/>`).join('')}${H.map(h => `<rect x="${x1}" y="${h.y}" width="8" height="${h.b}" rx="2" fill="${h.x.renk}"/>`).join('')}</svg>
+      ${N.map(q => `<p style="left:${x0 + 10}px;top:${q.l}px">${q.ad}<b>${q.isaret || ''}${tl(q.t)}</b></p>`).join('')}${H.map(h => `<button ${ozn(h.x, yazi)} style="left:${x1 + 16}px;top:${h.m}px;width:${sag - 16}px"><span>${h.x.ad}</span><b>${tl(h.x.t)}</b></button>`).join('')}</div>`;
   }
   return { renk, harita, pasta, olcu, cubuk, aylar, akis, yuvarla };
 })();

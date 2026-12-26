@@ -77,6 +77,22 @@ test('elle eklenen: ekstrede çıkınca tek sayılır, ay karşılaştırmasın�
   assert.equal(H.onceki(v, '2026-12').gun, 10); const r = H.aktar(v, [[is('2026-12-28', 'MANAV LTD', 200)]], kimlik); assert.equal(r.yeni, 0);
   assert.deepEqual(r.veri.islemler.filter(x => x.tutar === 200).map(x => [x.id, x.ham, x.g, x.elle]), [['e', 'MANAV LTD', 'yeme', undefined]]);
 });
+test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki kez ya da eksik sayılmaz', async () => {
+  // Ekranın kendi kodu, sahte bir belgeyle çalıştırılır: form gönderilir, Özet'in ürettiği HTML'e bakılır.
+  const vm = require('vm'), dinle = {}, E = {}, giden = [], tek = () => n++, bos = () => { }, oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
+  const C = vm.createContext({ document: { getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), navigator: { language: 'tr' }, history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
+    fetch: async (_u, o) => { if (o) giden.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => o ? { rev: giden.length } : { rev: 0, veri: H.bosVeri(), claude: false } }; }, FormData: class { constructor(f) { return Object.entries(f.alan); } }, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout, structuredClone });
+  for (const f of ['dil', 'hesap', 'grafik', 'app']) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  const bek = () => new Promise(r => setImmediate(r)), tarih = '2026-12-26'; await bek();
+  const ekle = async (ad, tutar) => { dinle.submit[0]({ preventDefault: bos, target: { id: 'islemForm', dataset: { id: '' }, alan: { tur: 'gelir', ad, tutar, tarih, g: 'ev' } } }); await bek(); };
+  for (const [i, ad] of ['Maaş', 'Ek iş', 'Maaş'].entries()) {
+    await ekle(ad, '500'); const v = giden.at(-1).veri; assert.equal(v.islemler.length, i + 1); assert.equal(H.gelir(v, '2026-12'), 500 * (i + 1)); assert.equal(new Set(v.islemler.map(x => x.id)).size, i + 1);
+    const h = E.ana.innerHTML, d = h.indexOf('data-yeniislem'); assert.ok(d > 0 && d < h.indexOf('id="cizim"'), 'ekleme düğmesi grafiğin üstünde durur');
+  }
+  const v = giden.at(-1).veri, g = ham => is(tarih, ham, -500, '+'), say = (v, ...L) => { const r = H.aktar(v, [L.map(g)], kimlik).veri; assert.equal(H.gelir(H.aktar(r, [L.map(g)], kimlik).veri, '2026-12'), H.gelir(r, '2026-12'), 'aynı ekstre ikinci kez'); return H.gelir(r, '2026-12'); };
+  assert.equal(say(v, 'HAVALE A'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B', 'HAVALE C'), 2000);
+  assert.equal(say({ ...v, islemler: v.islemler.slice(0, 1) }, 'MAAS ODEME', 'HAVALE B'), 1000, 'ekstredeki ikinci gelir kaybolmaz');
+});
 test('harita: çok küçük paylar da okunur boyda kalır, taşmaz', () => {
   for (const [W, Y] of [[1136, 400], [339, 520]]) { const B = H.bol([15903372, 201112, 200000, 14400, 5000, 2560], W, Y, x => x); assert.ok(B.every(b => b.x + b.w < W + .01 && b.y + b.h < Y + .01 && b.w > 60 && b.h > 45), JSON.stringify(B)); }
 });

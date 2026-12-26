@@ -61,12 +61,12 @@
   function aktar(veri, dosyalar, kimlik) {
     const v = structuredClone(veri), ab = new Map(); let yeni = 0; const imza = x => `${x.tarih}|${x.tutar.toFixed(2)}|${anahtar(x.ham).split(' ')[0]}`;
     for (const L of dosyalar) {
-      const eski = new Map(); for (const x of v.islemler) eski.set(imza(x), (eski.get(imza(x)) || 0) + 1);
+      const eski = new Map(); for (const x of v.islemler) if (!x.elle) eski.set(imza(x), (eski.get(imza(x)) || 0) + 1);
       for (const { ab: a, ...x } of L) {
         const k = anahtar(x.ham), i = imza(x); if (a && k && !v.degil.includes(k)) ab.set(k, ab.get(k) || { ...a, ham: x.ham });
         if (eski.get(i)) { eski.set(i, eski.get(i) - 1); continue; }
-        // Elle yazılmış harcama ekstrede de çıkarsa iki kez sayılmaz: ekstredeki kalır, seçilen grup korunur.
-        const el = v.islemler.findIndex(y => y.elle && y.tarih === x.tarih && y.tutar === x.tutar); if (el >= 0) { v.islemler[el] = { ...x, id: v.islemler[el].id, g: v.islemler[el].g }; continue; }
+        // Elle yazılmış kayıt ekstrede de çıkarsa iki kez sayılmaz: ekstredeki kalır, seçilen grup korunur. Aynı gün ve tutarda birkaç kayıt varsa önce adı tutan eşleşir.
+        const ayni = y => y.elle && y.tarih === x.tarih && y.tutar === x.tutar; let el = v.islemler.findIndex(y => ayni(y) && imza(y) === i); if (el < 0) el = v.islemler.findIndex(ayni); if (el >= 0) { v.islemler[el] = { ...x, id: v.islemler[el].id, g: v.islemler[el].g }; continue; }
         const kk = kuralAnahtari(x), kural = k && Object.hasOwn(v.kurallar, kk) ? v.kurallar[kk] : null;
         v.islemler.push({ ...x, id: kimlik(), g: kural ?? (x.g === 'abone' && v.degil.includes(k) ? '?' : x.g) }); yeni++;
       }
