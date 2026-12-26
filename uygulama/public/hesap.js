@@ -54,6 +54,8 @@
     if (o.length) aboneBirlestir(v, [{ ad: x.ham.slice(0, 60), ham: x.ham, donem: 'ay', odemeler: o }], kimlik);
   }
   function grupBirlestir(v, a, b) { for (const x of v.islemler) if (x.g === a) x.g = b; for (const k in v.kurallar) if (v.kurallar[k] === a) v.kurallar[k] = b; v.gruplar = v.gruplar.filter(g => g.id !== a); }
+  // Silinen grubun işlemleri kaybolmaz, yeniden sorulur.
+  function grupSil(v, id) { for (const x of v.islemler) if (x.g === id) x.g = '?'; for (const k in v.kurallar) if (v.kurallar[k] === id) delete v.kurallar[k]; v.gruplar = v.gruplar.filter(g => g.id !== id); }
   // Aynı adla ikinci grup açılmaz, var olan döner.
   function grupAc(v, ad, kimlik) { ad = ad.trim(); let g = v.gruplar.find(g => sade(g.ad) === sade(ad)); if (!g) v.gruplar.push(g = { id: kimlik(), ad, sinir: 0, say: true }); return g; }
 
@@ -120,6 +122,6 @@
     }
     return cik;
   }
-  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, tamamla, aylar, ayi, grupToplam, toplam, gelir, gunler, kuralAnahtari, onceki, grupla, grupBirlestir, grupAc, aktar, odemeAylari, hatirlat, bol };
+  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, tamamla, aylar, ayi, grupToplam, toplam, gelir, gunler, kuralAnahtari, onceki, grupla, grupBirlestir, grupSil, grupAc, aktar, odemeAylari, hatirlat, bol };
   if (typeof module !== 'undefined') module.exports = H; else kok.Hesap = H;
 })(globalThis);

@@ -1,0 +1,60 @@
+﻿NEREYE GİTTİ
+============
+
+Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını
+gruplara ayırır, gelirini ve aboneliklerini bulur, aylık sınır koydurur.
+
+ÖNCE: Bu klasörü zip'ten çıkar (örneğin masaüstüne sürükle).
+Zip'in içinden çalıştırırsan kurulum yapılamaz.
+
+
+KURULUM: İKİ YOL
+----------------
+1) Claude ile kur  (önerilen)
+   PDF ekstreyi de okur, harcamaları kendisi gruplar.
+   Gerekenler: internet ve ücretli bir Claude planı (Pro ya da Max).
+
+2) Claude olmadan kur
+   Yalnız CSV ekstre okur. Her iş yerinin grubunu bir kez sana sorar,
+   sonra hatırlar. Hiçbir şey bilgisayarından çıkmaz.
+
+İkisi de gerekenleri kurmadan önce sorar. Sonra uygulamayı "Nereye Gitti"
+dosyasıyla ya da masaüstü kısayoluyla açarsın.
+Mac'te "Mac" klasöründeki dosyaları kullan; açılmazsa sağ tık > Aç.
+
+Windows "bilgisayarınızı korudu" derse: "Ek bilgi" > "Yine de çalıştır".
+Dosyalar imzasız olduğu için bu uyarı çıkabilir.
+
+
+GİZLİLİK
+--------
+Harcamaların yalnız bu bilgisayarda, bu klasördeki "veri" klasöründe durur.
+Bize ya da başka birine gönderilmez. Ekstreyi Claude okusun istersen yalnız
+kendi Claude hesabına gider ve önce sana sorulur: PDF olduğu gibi, CSV'den
+yalnız açıklama ve tutar. Ekstre dosyası kaydedilmez. İstersen adını, kart
+numaranı ve IBAN'ını dosyadan önceden silebilirsin.
+
+
+GÜNCELLEME VE KALDIRMA
+----------------------
+Yeni sürüm: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün
+üzerine kopyala. Harcamaların olduğu gibi kalır.
+Kaldırmak için uygulamayı kapatıp klasörü sil; harcama verin de silinir.
+Bilgisayar açılınca başlamasını seçtiysen, önce Windows'ta Win+R ile
+"shell:startup" klasörünü açıp "Nereye Gitti" kısayolunu sil.
+
+
+ENGLISH
+=======
+Add your bank or card statement and see where your money went.
+Extract this folder from the zip first, then double-click:
+
+"Claude ile kur"        with Claude: reads PDF and CSV, sorts spending for you
+                        (needs a paid Claude plan)
+"Claude olmadan kur"    without Claude: CSV only, you choose the groups
+
+On a Mac, use the files in the "Mac" folder (right-click > Open).
+If Windows says it protected your PC: "More info" > "Run anyway".
+Your spending is stored only on this computer, in the "veri" folder. If you
+want Claude to read a statement, it goes only to your own Claude account, and
+the app asks you first.

@@ -29,7 +29,7 @@ const Grafik = (() => {
   }
   function cubuk(L, { tl, yazi }) {
     const S = sirala(L), en = Math.max(...S.map(x => Math.max(x.t, Math.min(x.sinir || 0, x.t * 4))));
-    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${tl(x.t)}</span></button></li>`).join('')}</ul>`;
+    return `<ul class="cubuklar">${S.map(x => `<li><button ${ozn(x, yazi)}><b>${x.ad}</b>${olcu(x.t, x.sinir, en, x.s)}<span>${tl(x.t)}${x.z ? `<small>${x.z}</small>` : ''}</span></button></li>`).join('')}</ul>`;
   }
 
   // Eksen için, verinin hemen üstünde yuvarlak bir sınır.

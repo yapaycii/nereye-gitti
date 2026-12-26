@@ -9,7 +9,7 @@ const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const F = { veri: path.join(VERI, 'veri.json'), bildirim: path.join(VERI, 'bildirim.json') };
 fs.mkdirSync(YEDEK, { recursive: true });
 
-const TARIH = /^\d{4}-\d\d-\d\d$/, metin = x => typeof x === 'string' && x.trim() !== '';
+const YEDEKAD = /^\d{4}-\d\d-\d\d(-\d{6})?\.json$/, TARIH = /^\d{4}-\d\d-\d\d$/, metin = x => typeof x === 'string' && x.trim() !== '';
 function gecerli(v) {
   if (!v || !['abonelikler', 'degil', 'biten', 'gruplar', 'islemler'].every(k => Array.isArray(v[k])) || typeof v.kurallar !== 'object' || !v.kurallar) return false;
   const y = v.ayar; if (!y || !['tr', 'en'].includes(y.dil) || !/^[A-Z]{3}$/.test(y.para) || typeof y.kurus !== 'boolean' || typeof y.bildirim !== 'boolean') return false;
@@ -153,10 +153,17 @@ const sunucu = http.createServer(async (req, res) => {
         const g = await J(20e6), e = veriOku();
         if (g?.rev !== e.rev) return json({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', ...e }, 409);
         if (!gecerli(g.veri)) return json({ hata: 'Kaydedilemedi: veri bozuk.' }, 400);
-        const yd = path.join(YEDEK, H.bugun() + '.json');
+        // Yedekten dönülürken şu anki hal de saatiyle saklanır.
+        const yd = path.join(YEDEK, H.bugun() + (g.donus ? '-' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') : '') + '.json');
         if (e.rev && !fs.existsSync(yd)) { yaz(yd, e); fs.readdirSync(YEDEK).filter(f => f.endsWith('.json')).sort().slice(0, -30).forEach(f => fs.unlinkSync(path.join(YEDEK, f))); }
         yaz(F.veri, { rev: e.rev + 1, veri: g.veri }); return json({ rev: e.rev + 1 });
       }
+      case 'GET /api/yedekler': return json(fs.readdirSync(YEDEK).filter(f => YEDEKAD.test(f)).sort().reverse().flatMap(f => { try { const v = H.tamamla(coz(path.join(YEDEK, f)).veri); return gecerli(v) ? [{ ad: f.slice(0, -5), islem: v.islemler.length, abone: v.abonelikler.length }] : []; } catch { return []; } }));
+      case 'GET /api/yedek': {
+        const f = new URL(req.url, 'http://x').searchParams.get('ad') + '.json'; if (!YEDEKAD.test(f) || !fs.existsSync(path.join(YEDEK, f))) return json({ hata: 'Bulunamadı' }, 404);
+        return json({ veri: H.tamamla(coz(path.join(YEDEK, f)).veri) });
+      }
+      case 'POST /api/kapat': for (const p of suren) p.kill(); json({ tamam: true }); return setTimeout(() => process.exit(0), 200);
       case 'POST /api/oku': {
         const g = await J(28e6); if (okunuyor) return json({ hata: 'Önceki ekstre hâlâ okunuyor, biraz bekle.' }, 429);
         let bitti = false; const durdur = () => { bitti = true; for (const p of suren) p.kill(); };

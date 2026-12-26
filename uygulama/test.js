@@ -71,6 +71,10 @@ test('gruplar: toplam, iade, birleştirme, aynı ad, yarım ay', () => {
   H.grupBirlestir(v, g.id, 'diger'); assert.equal(H.grupToplam(v, 'diger', '2026-12'), 10); assert.equal(v.kurallar.B, 'diger'); assert.equal(v.gruplar.length, 8);
   v.gruplar.find(x => x.id === 'market').say = false; assert.equal(H.toplam(v, '2026-12'), 10);
 });
+test('grup silme: işlemler yeniden sorulur, kuralı unutulur', () => {
+  const v = kur(is('2026-12-01', 'A', 10, 'market'), is('2026-12-02', 'B', 20, 'ev')); v.kurallar = { A: 'market', B: 'ev' }; H.grupSil(v, 'market');
+  assert.deepEqual([v.islemler.map(x => x.g), v.kurallar, v.gruplar.some(g => g.id === 'market')], [['?', 'ev'], { B: 'ev' }, false]);
+});
 test('gelir: toplam, takvim, gidenle gelenin kuralı ayrı', () => {
   const v = kur(is('2026-12-01', 'MAAS', -1000, '+'), is('2026-12-03', 'A KAYA', -50, '?'), is('2026-12-03', 'A KAYA', 70, 'diger'), is('2026-12-04', 'KART', 999, '-'));
   H.grupla(v, v.islemler[1], '+', true, kimlik); assert.equal(v.islemler[2].g, 'diger'); assert.equal(H.gelir(v, '2026-12'), 1050); assert.equal(H.gelir(v, '2026-11'), 0); assert.equal(H.toplam(v, '2026-12'), 70);
@@ -151,6 +155,12 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const r = await (await oku('a.csv', 'Tarih;Açıklama;Tutar\n03.11.2026;DIZI;10\n03.12.2026;DIZI;10\n')).json(); assert.deepEqual(r.sonuc[0].islemler.map(x => [x.ham, x.g]), [['DIZI', '?'], ['DIZI', '?']]);
   assert.match((await (await oku('a.pdf', '%PDF-1.7 /Encrypt', true)).json()).hata, /şifreli/); assert.match((await (await oku('a.pdf', '%PDF-1.7')).json()).hata, /yalnız Claude/);
   assert.match((await (await oku('a.pdf', '%PDF-1.7', true)).json()).hata, /Claude Code bulunamadı/);
-  await kapat(p); fs.writeFileSync(path.join(veri, 'veri.json'), '{bozuk'); p = await ac();
+  // Yedekten dönülünce dönmeden önceki hal de listede kalır; klasör dışındaki dosya verilmez.
+  const Y = async () => (await fetch(U + '/api/yedekler')).json(), [y0] = await Y(); assert.deepEqual([y0.ad, y0.abone], [H.bugun(), 1]);
+  const eski = (await (await fetch(U + '/api/yedek?ad=' + y0.ad)).json()).veri; assert.equal((await put({ rev: 2, veri: H.bosVeri() })).status, 200); assert.equal((await put({ rev: 3, veri: eski, donus: true })).status, 200);
+  assert.deepEqual([(await al()).veri.abonelikler.length, (await Y()).map(y => y.abone).sort()], [1, [0, 1]]); assert.equal((await fetch(U + '/api/yedek?ad=../veri')).status, 404);
+  assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
+  const bitti = new Promise(r => { p.removeAllListeners('exit'); p.once('exit', r); }); assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: U } })).status, 200); await bitti; fs.readdirSync(path.join(veri, 'yedek')).filter(f => f.length > 15).forEach(f => fs.unlinkSync(path.join(veri, 'yedek', f)));
+  fs.writeFileSync(path.join(veri, 'veri.json'), '{bozuk'); p = await ac();
   assert.equal((await al()).veri.abonelikler.length, 1, 'yedekten döner'); assert.ok(fs.readdirSync(veri).some(f => f.includes('.bozuk-')));
 });

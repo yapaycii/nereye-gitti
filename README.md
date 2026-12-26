@@ -1,22 +1,40 @@
 # Nereye Gitti
 
-Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, gelirini ve aboneliklerini bulur. Harcama, gelir ve aboneliği elle de ekleyebilir, tek bir güne ya da aya bakabilir, dağılımı beş ayrı grafikle görebilirsin. Dil (Türkçe, İngilizce) ve para birimi ayarlardan değişir; tutarlar kurla çevrilmez.
+Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, gelirini ve aboneliklerini bulur, aylık sınır koymanı sağlar. Türkçe ve İngilizce kullanılır.
 
-**Durum:** geliştiriliyor, henüz yayınlanmadı. Kurulum paketi yok.
+## İndir
 
-## Çalıştır
-`Nereye Gitti.cmd` dosyasına çift tıkla (Windows, Node.js gerekir). Uygulama http://127.0.0.1:4190 adresinde açılır.
+1. **[Nereye-Gitti.zip dosyasını indir](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Nereye-Gitti.zip)**
+2. İnen zip'e sağ tıkla, **Tümünü ayıkla**'yı seç ve klasörü masaüstüne çıkar. Zip'in içinden çalıştırırsan kurulum yapılmaz.
+3. Klasördeki dosyalardan birine çift tıkla:
+   - **Claude ile kur** (önerilen): PDF ve CSV ekstreyi Claude okuyup gruplar. Ücretli bir Claude planı (Pro ya da Max) gerekir.
+   - **Claude olmadan kur**: yalnız CSV okur, her iş yerinin grubunu bir kez sana sorar.
+
+Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla. Mac'te **Mac** klasöründeki dosyaları kullan; Mac'te henüz denenmedi.
 
 ## Verilerin
-- Harcamaların bu klasördeki `veri` klasöründe durur; değişiklik yaptığın günlerde bir yedeği alınır.
-- **PDF ekstre** olduğu gibi, içindeki bütün işlemlerle kendi Claude hesabına gönderilir.
-- **CSV ekstreden** yalnız açıklama ve tutar gönderilir; kart numarası ve IBAN silinir. İstersen hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
-- Elle yazdığın bir harcama sonradan aynı gün ve aynı tutarla ekstrede çıkarsa iki kez sayılmaz.
-- Ekstre dosyası kaydedilmez. Sen "Gönder ve grupla" demeden hiçbir şey gönderilmez.
-- Yazı tipi (Gabarito, SIL OFL lisanslı) uygulamanın içindedir; internetten bir şey yüklenmez.
+
+- Harcamaların yalnız kendi bilgisayarında, uygulama klasöründeki `veri` klasöründe durur. Bize ya da başka birine gönderilmez.
+- Ekstreyi Claude okusun istersen yalnız kendi Claude hesabına gider ve önce sana sorulur. PDF olduğu gibi, içindeki bütün işlemlerle; CSV'den yalnız açıklama ve tutar gönderilir, kart numarası ve IBAN silinir.
+- CSV'yi hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
+- Ekstre dosyası kaydedilmez. İstersen adını, kart numaranı ve IBAN'ını dosyadan önceden silebilirsin.
 
 ## Doğruluk
-Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin başındaki ve sonundaki bakiyeyle karşılaştırılır; tutmazsa bir kez daha okunur, yine tutmazsa fark ekranda yazar.
+
+Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin başındaki ve sonundaki bakiyeyle karşılaştırılır; tutmazsa bir kez daha okunur, yine tutmazsa fark ekranda yazar. Şimdiye kadar yalnız örnek ekstrelerle denendi; ilk ekstrende toplamı bankanınkiyle karşılaştır.
+
+## Güncelleme
+
+Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
 
 ## Geliştirme
-Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`.
+
+Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`).
+
+---
+
+# Nereye Gitti (English)
+
+Add your bank or card statement and see where your money went.
+
+**[Download Nereye-Gitti.zip](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Nereye-Gitti.zip)**, unzip it, then double-click **Claude ile kur** (with Claude, reads PDF and CSV, needs a paid Claude plan) or **Claude olmadan kur** (without Claude, CSV only). Your spending is stored only on your computer. If you want Claude to read a statement, it goes only to your own Claude account, and the app asks you first.
