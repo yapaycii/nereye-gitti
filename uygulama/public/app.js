@@ -59,9 +59,9 @@ function haber(yazi, onceki_) {
 /* ---------- grafikler: ne çizileceği burada, nasıl çizileceği grafik.js'te ---------- */
 const GORUNUM = [['harita', 'Harita'], ['pasta', 'Pasta'], ['cubuk', 'Çubuk'], ['aylar', 'Aylar'], ['akis', 'Akış']], gorunum = () => V.ayar.gorunum[ekran] || 'harita';
 const YESIL = '#9cee62', KALAN = '#5b9bf0', RENKLER = { bekle: '#dff25c', kalsin: '#38c6bd', iptal: '#ff7b61' };
-// Tek buton: her basışta sıradaki görünüme geçer, noktalar kaçıncıda olduğunu gösterir.
+// Tek buton: her basışta sıradaki görünüme geçer, simge hangisinde olduğunu gösterir.
 const grafikYeri = () => { const i = GORUNUM.findIndex(([k]) => k === gorunum()), [k, y] = GORUNUM[i], [sk, sy] = GORUNUM[(i + 1) % GORUNUM.length], sonraki_ = _('Sıradaki grafik: {0}', _(sy));
-  return `<div class="gorunum"><button data-gorunum="${sk}" title="${sonraki_}" aria-label="${_('Grafiği değiştir')}. ${_(y)}. ${sonraki_}">${ik(k)}<span>${_('Grafiği değiştir')}</span><span class="nokta" aria-hidden="true">${GORUNUM.map((_x, n) => `<i${n === i ? ' class="secili"' : ''}></i>`).join('')}</span></button><span id="renkler"></span></div><div class="cizim" id="cizim"></div>`; };
+  return `<div class="gorunum"><button data-gorunum="${sk}" title="${sonraki_}" aria-label="${_('Grafiği değiştir')}. ${_(y)}. ${sonraki_}">${ik(k)}</button><span id="renkler"></span></div><div class="cizim" id="cizim"></div>`; };
 // Yalnız ekrandaki grafikte geçen renkler yazılır.
 function renkYaz(tur, { L, hepsi, G, gel }) {
   const sirali = [...hepsi].sort((a, b) => b.t - a.t), var_ = s => L.some(x => x.s === s), gunMu = don().length > 7, gizli = ekran === 'ozet' ? V.gruplar.filter(g => !g.say) : [], gelirRenk = gel && !(gunMu && tur === 'akis') ? [[YESIL, _('Gelir')]] : [];
@@ -92,8 +92,8 @@ function grafikCiz(renkler = true) {
   else e.innerHTML = serit + Grafik.harita(hepsi, W, innerWidth <= 820 ? 520 : Math.min(520, Math.max(380, innerHeight * .46)), A);
 }
 
-const secenekler = (nit, x, secili) => `<div class="secenek">${x.tutar < 0 ? `<button type="button" ${nit}="+" ${secili === undefined ? '' : `aria-pressed="${secili === '+'}"`}>${_('Gelir')}</button>` : ''}${V.gruplar.map(g => `<button type="button" ${nit}="${esc(g.id)}" ${secili === undefined ? '' : `aria-pressed="${g.id === secili}"`}>${esc(gad(g))}</button>`).join('')}<button type="button" class="yeni" data-yenigrup>${ik('arti')}${_('Yeni grup')}</button></div>`;
-const iadeBilgi = x => x.tutar < 0 ? bilgi(_('Bir harcamanın iadesiyse o harcamanın grubunu seç, toplamdan düşülür.'), _('İade mi?'), ik('iade')) : '';
+// İade, hangi gruptan düşüleceğini sorar; asıl kaydı grup kutucuğu yapar.
+const secenekler = (nit, x, secili) => { const iade = x.tutar < 0 && !!gr(secili); return `<div class="secenek${iade ? ' iadesec' : ''}">${x.tutar < 0 ? `<button type="button" ${nit}="+" ${secili === undefined ? '' : `aria-pressed="${secili === '+'}"`}>${_('Gelir')}</button>` : ''}${V.gruplar.map(g => `<button type="button" ${nit}="${esc(g.id)}" ${secili === undefined ? '' : `aria-pressed="${g.id === secili}"`}>${esc(gad(g))}</button>`).join('')}<button type="button" class="yeni" data-yenigrup>${ik('arti')}${_('Yeni grup')}</button>${x.tutar < 0 ? `<button type="button" class="yeni iade" data-iade aria-pressed="${iade}">${ik('iade')}${_('İade')}</button><p role="status">${iade ? _('Hangi grubun iadesi? Yukarıdan seç, o gruptan düşülür.') : ''}</p>` : ''}</div>`; };
 const hepKutu = () => `<label class="tik"><input type="checkbox" id="hep" checked>${_('Bundan sonra hep böyle yap')}</label>`;
 function sonucYazi() {
   if (!sonuc) return ''; const { S, yeni, abone } = sonuc, F = S.filter(x => x.durum === 'fark'), yok = S.filter(x => x.durum === 'yok');
@@ -122,7 +122,7 @@ const CIZ = {
   },
   okuma: () => `<div class="tek"><h1 tabindex="-1">${_('Ekstren okunuyor')}</h1><div class="bekleme" role="progressbar" aria-label="${_('Okunuyor')}"><i></i></div><p class="soft">${_('Uzun ekstrelerde bir iki dakika sürebilir.')}</p><div><button class="duz" data-vazgec>${_('Vazgeç')}</button></div></div>`,
   onay: () => { const Q = sorular(), q = Q[0], x = q[0], n = Q.length, gir = x.tutar < 0, son = gunAd(q.reduce((s, y) => y.tarih > s ? y.tarih : s, ''));
-    return `<div class="tek">${sonucYazi()}<div class="baslikinfo"><h1 tabindex="-1">${gir ? _('Bu gelen para ne?') : _('Bu hangi gruba ait?')}</h1>${iadeBilgi(x)}</div><p class="soft">${n > 1 ? _('{0} ödemeden emin olamadık.', n) : _('Bir ödemeden emin olamadık.')}</p>
+    return `<div class="tek">${sonucYazi()}<h1 tabindex="-1">${gir ? _('Bu gelen para ne?') : _('Bu hangi gruba ait?')}</h1><p class="soft">${n > 1 ? _('{0} ödemeden emin olamadık.', n) : _('Bir ödemeden emin olamadık.')}</p>
     <div class="odeme"><div><mark>${esc(x.ham)}</mark></div><div><div class="dev orta">${gir ? '+' : ''}${tam(Math.abs(topT(q)))}</div><span class="soft">${q.length > 1 ? _('{0} kez, son olarak {1}', q.length, son) : son}</span></div>${secenekler('data-cevap', x)}${hepKutu()}</div>
     <div class="sira"><button class="duz" data-cevap="-">${gir ? _('Gelir değil, sayma') : _('Harcama değil, sayma')}</button>${n > 3 && gr('diger') ? `<button class="duz" data-kalan>${_('Kalan harcamaların hepsi {0}', esc(gad(gr('diger'))))}</button>` : ''}</div></div>`; },
   ozet: () => {
@@ -223,7 +223,7 @@ const grupPenceresi = id => () => {
     <div>${L.length ? islemListe(L, x => gunAd(x.tarih) + (x.tutar < 0 && g ? `, ${_('iade')}` : '')) : `<p class="soft">${id === '+' ? _('Bu dönemde gelir yok.') : _('Bu dönemde harcama yok.')}</p>`}${id === '-' ? '' : arti(id === '+' ? _('Gelir ekle') : _('Harcama ekle'), `data-yeniislem data-g="${esc(id)}" data-tarih="${don().length > 7 ? gun : ''}"`)}</div>` };
 };
 const islemPenceresi = id => () => { const x = isl(id); return x && { baslik: x.ham, ikonlar: x.elle ? ikon('kalem', _('Düzenle'), `data-islemduzenle="${esc(id)}"`) : '',
-  ic: `<div><div class="dev orta">${x.tutar < 0 ? '+' : ''}${tam(Math.abs(x.tutar))}</div><p class="soft">${gunAd(x.tarih)}${x.elle ? `, ${_('elle eklendi')}` : ''}</p></div><div class="baslikinfo"><b>${x.tutar < 0 ? _('Bu gelen para ne?') : _('Bu hangi gruba ait?')}</b>${iadeBilgi(x)}</div>${secenekler('data-hedef', x, x.g)}${hepKutu()}<div><button class="duz" data-hedef="-">${x.g === '-' ? _('Şu an sayılmıyor') : _('Sayma')}</button></div>` }; };
+  ic: `<div><div class="dev orta">${x.tutar < 0 ? '+' : ''}${tam(Math.abs(x.tutar))}</div><p class="soft">${gunAd(x.tarih)}${x.elle ? `, ${_('elle eklendi')}` : ''}</p></div><b>${x.tutar < 0 ? _('Bu gelen para ne?') : _('Bu hangi gruba ait?')}</b>${secenekler('data-hedef', x, x.g)}${hepKutu()}<div><button class="duz" data-hedef="-">${x.g === '-' ? _('Şu an sayılmıyor') : _('Sayma')}</button></div>` }; };
 // Elle harcama ve gelir. Ekstre sonradan gelirse aynı gün ve tutardaki kayıt tek sayılır.
 const tutarAlani = n => `<label>${_('Tutar')} (${birim()})<input name="tutar" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" required value="${n}"></label>`;
 const islemFormu = (x, g = '', t = '') => () => { const gelirMi = x ? x.tutar < 0 : g === '+'; return { baslik: x ? _('Düzenle') : _('Harcama ya da gelir ekle'), ic: `<form id="islemForm" data-id="${x ? esc(x.id) : ''}">
@@ -324,6 +324,7 @@ document.addEventListener('click', e => {
   else if (d.grup) pencere(grupPenceresi(d.grup));
   else if (d.cevap || d.hedef) koy(d.cevap || d.hedef);
   else if ('kalan' in d) { for (const x of V.islemler) if (x.g === '?' && x.tutar > 0) x.g = 'diger'; kaydet(); git('onay'); }
+  else if ('iade' in d) { const s = b.parentElement.classList.toggle('iadesec'); b.setAttribute('aria-pressed', s); b.nextElementSibling.textContent = s ? _('Hangi grubun iadesi? Yukarıdan seç, o gruptan düşülür.') : ''; }
   else if ('yenigrup' in d) { b.outerHTML = `<form id="yeniForm" class="yeniform"><input name="ad" required maxlength="30" pattern=".*\\S.*" aria-label="${_('Yeni grubun adı')}" placeholder="${_('Grubun adı')}"><button class="dug">${_('Ekle ve koy')}</button></form>`; $('yeniForm').ad.focus(); }
   else if ('geri' in d) { V = geri; geri = sonuc = null; $('haber').hidden = true; kaydet(); git(ekran === 'onay' ? 'ozet' : ekran); }
   else if (d.ayar) pencere(grupFormu(gr(d.ayar)));
