@@ -1,5 +1,5 @@
 'use strict';
-const { yillik, topla, zamYuzde, sonraki, gunFarki, bugun, bol, bosVeri, anahtar, sade, aylar, ayi, grupToplam, toplam, gelir, gunler, odemeAylari, ayEkle, kuralAnahtari, onceki, grupla, grupBirlestir, grupSil, grupAc, aktar } = Hesap;
+const { yillik, topla, zamYuzde, sonraki, gunFarki, bugun, bol, bosVeri, anahtar, sade, aylar, ayi, grupToplam, toplam, gelir, gunler, odemeAylari, ayEkle, kuralAnahtari, onceki, grupla, grupBirlestir, grupSil, grupAc, aktar, ekstredeMi, ekstreSil } = Hesap;
 const $ = i => document.getElementById(i);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // _(metin, değerler): seçili dildeki karşılığı. Türkçesi anahtar, İngilizcesi dil.js'te.
@@ -10,7 +10,7 @@ const tl = n => V.ayar.kurus ? yazPara(n || 0, 2) : yazPara(Math.round(n) || 0, 
 const tam = n => yazPara(n, Number.isInteger(n) && !V.ayar.kurus ? 0 : 2);
 const YOL = { asagi: 'M6 9.5l6 6 6-6', ayar: 'M10.2 4.8L10.6 2.2L13.4 2.2L13.8 4.8L15.8 5.7L18.0 4.1L19.9 6.0L18.3 8.2L19.2 10.2L21.8 10.6L21.8 13.4L19.2 13.8L18.3 15.8L19.9 18.0L18.0 19.9L15.8 18.3L13.8 19.2L13.4 21.8L10.6 21.8L10.2 19.2L8.2 18.3L6.0 19.9L4.1 18.0L5.7 15.8L4.8 13.8L2.2 13.4L2.2 10.6L4.8 10.2L5.7 8.2L4.1 6.0L6.0 4.1L8.2 5.7zM12 9a3 3 0 100 6 3 3 0 000-6z', dosya: 'M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12.5h6M9 16h6', iade: 'M9 6L4.5 10.5 9 15M4.5 10.5H15a4.5 4.5 0 010 9h-3', soru: 'M9 9.2a3 3 0 115 2.2c-1.2 1-2 1.6-2 3M12 18v.1',
   harita: 'M4 4h9v16H4zM16.5 4H20v7h-3.5zM16.5 14.5H20V20h-3.5z', pasta: 'M11 5a8 8 0 108 8h-8zM15 3.6A8 8 0 0120.4 9H15z', cubuk: 'M4 6h16M4 12h10M4 18h6', aylar: 'M5 20v-9M12 20V4M19 20v-6', akis: 'M4 7c8 0 8 10 16 10M4 15c8 0 8-8 16-8',
-  kapat: 'M6 6l12 12M18 6L6 18', kalem: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1zM14.5 6.5l3 3', arti: 'M12 5v14M5 12h14', geri: 'M15 5l-7 7 7 7', ileri: 'M9 5l7 7-7 7', takvim: 'M4 6.5h16V20H4zM4 10.5h16M8 3.5v4M16 3.5v4', tik: 'M5 12.5l4.5 4.5L19 7.5', kilit: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', guc: 'M12 3.5v8M7 6.5a7.5 7.5 0 1010 0', cop: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13' };
+  kapat: 'M6 6l12 12M18 6L6 18', kalem: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1zM14.5 6.5l3 3', arti: 'M12 5v14M5 12h14', geri: 'M15 5l-7 7 7 7', ileri: 'M9 5l7 7-7 7', takvim: 'M4 6.5h16V20H4zM4 10.5h16M8 3.5v4M16 3.5v4', tik: 'M5 12.5l4.5 4.5L19 7.5', kilit: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', guc: 'M12 3.5v8M7 6.5a7.5 7.5 0 1010 0', indir: 'M12 4v11M7 10.5l5 5 5-5M5 20h14', cop: 'M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13' };
 const ik = a => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="${YOL[a]}"/></svg>`;
 const ikon = (a, ad, veri) => `<button type="button" class="ikon" ${veri} aria-label="${esc(ad)}" title="${esc(ad)}">${ik(a)}</button>`;
 const arti = (yazi, veri) => `<button type="button" class="artir" ${veri}>${ik('arti')}${yazi}</button>`;
@@ -50,9 +50,9 @@ function kaydet(donus) {
   }).catch(e => { uyari = _('Kaydedilemedi.') + ' ' + (e instanceof TypeError ? _('Uygulama kapanmış olabilir, yeniden aç.') : e.message); $('pencere').close(); git(ekran); });
   return kuyruk;
 }
-// Silinen her şey bir süre geri alınabilir.
+// Silinen her şey bir süre geri alınabilir; bütün verileri silmek dışında.
 function haber(yazi, onceki_) {
-  geri = onceki_; const e = $('haber'); e.innerHTML = `<span>${esc(yazi)}</span><button data-geri>${_('Geri al')}</button>`; e.hidden = false;
+  geri = onceki_; const e = $('haber'); e.innerHTML = `<span>${esc(yazi)}</span>${onceki_ ? `<button data-geri>${_('Geri al')}</button>` : ''}`; e.hidden = false;
   clearTimeout(haber.t); haber.t = setTimeout(() => { e.hidden = true; }, 10e3);
 }
 
@@ -110,7 +110,7 @@ const pdfVar = () => dosyalar.some(d => /\.pdf$/i.test(d.name));
 const aralik = () => _('{0} göre', neyeGore(once()));
 const CIZ = {
   ilk: () => `<div class="giris"><div class="soz"><h1 tabindex="-1">${_('Bu ay paran nereye gitti?')}</h1><p class="soft">${_('Banka ya da kart ekstreni ver. Harcamalarını gruplara ayıralım, gelirini ve aboneliklerini bulalım.')}</p>
-    <div class="sira"><button class="dug" data-sec>${_('Ekstre seç')}</button><button class="dug cizgili" data-yeniislem>${ik('arti')}${_('Harcama ya da gelir yaz')}</button>${bilgi(`${_('PDF ya da CSV.')} ${_('Hesap ve kart ekstreni birlikte verebilirsin, kart borcu ödemesi iki kez sayılmaz.')}`, _('Hangi dosyalar?'), ik('dosya'))}</div>${claudeVar ? '' : `<small class="soft">${_('Claude Code bulunamadı, bu yüzden yalnız CSV okunur.')}</small>`}</div>
+    <div class="sira"><button class="dug" data-sec>${_('Ekstre seç')}</button><button class="dug cizgili" data-yeniislem>${ik('arti')}${_('Harcama ya da gelir yaz')}</button>${bilgi(`${_('PDF ya da CSV.')} ${_('Hesap ve kart ekstreni birlikte verebilirsin, kart borcu ödemesi iki kez sayılmaz.')}`, _('Hangi dosyalar?'), ik('dosya'))}</div>${claudeVar ? '' : `<small class="soft">${_('Claude Code bulunamadı, bu yüzden yalnız CSV okunur.')}</small>`}${ekstreler().length ? `<button class="duz" data-ekstreler>${_('Eklediğin ekstreler')}</button>` : ''}</div>
     <ul class="ekstre" aria-hidden="true">${EKSTRE.map(([a, t, f], i) => `<li ${f ? `class="f" style="--n:${i / 2 | 0}"` : ''}><span>${_(a)}</span><span>${t}</span></li>`).join('')}</ul></div>
     <section class="nasil"><h2>${_('Nasıl çalışır?')}</h2><ol>${[[_('Ekstreni indir'), _('Bankanın uygulamasından PDF ya da CSV olarak al.')], [_('Buraya ver'), _('Harcamalarını gruplara ayırır, emin olmadığını sana sorarız.')], [_('Nereye gittiğini gör'), _('Toplamın, sınırların ve aboneliklerin tek yerde.')]].map(([b, y]) => `<li><b>${b}</b><span class="soft">${y}</span></li>`).join('')}</ol>
     <p>${ik('kilit')}<span><b>${_('Harcamaların yalnız bu bilgisayarda saklanır.')}</b> ${_('Bize ya da başka birine gönderilmez. Ekstreyi Claude okusun istersen yalnız kendi Claude hesabına gider, önce sana sorarız. İstersen adını, kart numaranı ve IBAN\'ını dosyadan önceden silebilirsin.')}</span></p></section>`,
@@ -171,7 +171,7 @@ function git(e, odakla = true) {
   $('bas').innerHTML = `<button class="marka" data-git="ozet" aria-label="Nereye Gitti">${LOGO}</button>` + (dolu && e !== 'okuma' ? `<nav aria-label="${_('Sayfalar')}">${[...(A.length ? [['ozet', _('Özet')]] : []), ['abone', _('Abonelikler')], ['gruplar', _('Gruplar')]].map(([k, v]) => `<button data-git="${k}" ${k === e ? 'aria-current="page"' : ''}>${v}</button>`).join('')}${n && e !== 'onay' ? `<button data-git="onay">${_('Sorulacak ({0})', n)}</button>` : ''}</nav>` : '')
     + (['ilk', 'okuma'].includes(e) ? '' : `<button class="dug" data-git="ilk">${_('Ekstre ekle')}</button>`) + (e === 'okuma' ? '' : ikon('ayar', _('Ayarlar'), 'data-ayarlar'));
   $('ana').innerHTML = (uyari ? `<p class="uyari" role="alert" style="margin-bottom:20px">${esc(uyari)}</p>` : '') + CIZ[e](); uyari = ''; grafikCiz();
-  if (e === 'ozet' && kutla) { kutla = false; canlandir($('ana'), 'kutla'); say($('toplam'), toplam(V, don())); setTimeout(() => $('ana').classList.remove('kutla'), 1800); }
+  if (e === 'ozet' && kutla) { kutla = false; canlandir($('ana'), 'kutla'); say($('toplam'), toplam(V, don())); setTimeout(() => $('ana').classList.remove('kutla'), 1800); setTimeout(teklifEt, 2500); }
   else if (e !== onceEkran) canlandir($('ana'), SIRA.indexOf(e) >= SIRA.indexOf(onceEkran) ? 'sagdan' : 'soldan');
   else $('ana').classList.remove('sagdan', 'soldan', 'kutla', 'belir');
   // Tarayıcının geri tuşu bir önceki sayfaya döner.
@@ -201,7 +201,7 @@ async function oku(claudeIle) {
     const gonder = await Promise.all(dosyalar.map(async d => ({ ad: d.name, b64: await b64(d) })));
     const r = await fetch('/api/oku', { method: 'POST', body: JSON.stringify({ dosyalar: gonder, claudeIle }), signal: i.signal }), o = await r.json();
     if (!r.ok) throw new Error(o.hata);
-    const s = aktar(V, o.sonuc.map(x => x.islemler), kimlik); geri = V; $('haber').hidden = true; sonuc = { S: o.sonuc.map(({ islemler, ...x }) => x), yeni: s.yeni, abone: s.abone }; V = s.veri; dosyalar = []; istek = null; ay = gun = ''; kutla = true;
+    const s = aktar(V, o.sonuc.map(x => x.islemler), kimlik, o.sonuc.map(x => x.ad)); geri = V; $('haber').hidden = true; sonuc = { S: o.sonuc.map(({ islemler, ...x }) => x), yeni: s.yeni, abone: s.abone }; V = s.veri; dosyalar = []; istek = null; ay = gun = ''; kutla = true;
     await kaydet(); git('onay');
   } catch (e) {
     istek = null; if (e.name !== 'AbortError') uyari = e instanceof TypeError ? _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.') : e.message; git('izin');
@@ -273,7 +273,31 @@ const ayarPenceresi = () => ({ baslik: _('Ayarlar'), ic: `<fieldset class="secen
   <label>${_('Para birimi')}<select name="para" data-ayarla>${Object.entries(PARA).map(([k, y]) => `<option value="${k}" ${V.ayar.para === k ? 'selected' : ''}>${new Intl.DisplayNames(yer(), { type: 'currency' }).of(k)} (${y})</option>`).join('')}</select><small class="soft" style="font-weight:400">${_('Tutarlar çevrilmez, yalnız yazılışı değişir.')}</small></label>
   <label class="tik"><input type="checkbox" name="kurus" data-ayarla ${V.ayar.kurus ? 'checked' : ''}>${_('Kuruşları her yerde göster')}</label>
   <label class="tik"><input type="checkbox" name="bildirim" data-ayarla ${V.ayar.bildirim ? 'checked' : ''}>${_('Abonelik yenilenmeden önce haber ver')}</label>
-  <div class="ayaralt"><div class="sira"><button type="button" class="dug cizgili" data-yedekler>${ik('iade')}${_('Yedekten dön')}</button><button type="button" class="dug cizgili" data-uygkapat>${ik('guc')}${_('Uygulamayı kapat')}</button></div><small class="soft">${_('Pencereyi kapatınca uygulama arkada çalışmaya devam eder, abonelikleri böyle haber verir.')}</small></div>` });
+  <div class="ayaralt"><b>${_('Bilgisayara kurulum')}</b>${kurBolum()}</div>
+  <div class="ayaralt"><b>${_('Verilerin')}</b><div class="sira"><button type="button" class="dug cizgili" data-ekstreler>${ik('dosya')}${_('Ekstreler')}</button><button type="button" class="dug cizgili" data-yedekler>${ik('iade')}${_('Yedekten dön')}</button><button type="button" class="dug cizgili" data-temizle>${ik('cop')}${_('Bütün verileri sil')}</button></div></div>
+  <div class="ayaralt"><div class="sira"><button type="button" class="dug cizgili" data-uygkapat>${ik('guc')}${_('Uygulamayı kapat')}</button></div><small class="soft">${_('Pencereyi kapatınca uygulama arkada çalışmaya devam eder, abonelikleri böyle haber verir.')}</small></div>` });
+// Tarayıcı kurulabilir dediğinde kendi penceresini saklar; Kur'a basılınca o açılır.
+let kurulum = null, kurulu = false;
+const kurBolum = () => kurulu ? `<p>${_('Uygulama bilgisayarına kurulu.')}</p><small class="soft">${_('Hep elinin altında dursun istersen uygulama açıkken görev çubuğundaki simgesine sağ tıklayıp sabitle.')} ${_('Simge açılmazsa uygulama kapalıdır; önce klasöründeki Nereye Gitti dosyasına çift tıkla.')}</small>`
+  : kurulum ? `<small class="soft">${_('Kendi simgesiyle görev çubuğunda durur.')}</small><div><button type="button" class="dug" data-kur>${ik('indir')}${_('Bilgisayara kur')}</button></div>`
+  : `<small class="soft">${_('{0} adresini Edge ya da Chrome\'da aç, adres çubuğunun sağındaki yükleme simgesine bas.', location.host)}</small>`;
+async function kur() { const k = kurulum; kurulum = null; $('teklif').hidden = true; if ($('pencere').open) $('pencere').close(); await k?.prompt(); }
+// İlk özetten sonra bir kez sorulur; "Şimdi değil" denirse Ayarlar'da durur.
+function teklifEt() {
+  if (!kurulum || kurulu || ekran !== 'ozet' || $('pencere').open || localStorage.getItem('kur-soruldu')) return;
+  localStorage.setItem('kur-soruldu', '1');
+  $('teklif').innerHTML = `<b id="teklifb">${_('Nereye Gitti\'yi bilgisayarına kurabilirsin')}</b><p>${_('Kendi simgesiyle görev çubuğunda durur.')}</p><div class="sira"><button class="dug" data-kur>${ik('indir')}${_('Kur')}</button><button class="duz" data-teklifkapat>${_('Şimdi değil')}</button></div>`; $('teklif').hidden = false;
+}
+const ekstreler = () => [...V.ekstreler, ...(V.islemler.some(x => ekstredeMi(x, 'eski')) ? [{ id: 'eski', ad: '' }] : [])];
+const ekstreAd = s => s.id === 'eski' ? _('Daha önce eklediklerin') : s.ad || _('Ekstre');
+const ekstrePenceresi = () => { const E = ekstreler().reverse(); return { baslik: _('Ekstreler'), ic: E.length ? `<ul class="liste">${E.map(s => {
+  const L = V.islemler.filter(x => ekstredeMi(x, s.id)).map(x => x.tarih).sort(), g = t => tarih(t, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `<li class="satir"><span class="yay"><b>${esc(ekstreAd(s))}</b><small>${_('{0} işlem', L.length)}${L.length ? `, ${g(L[0])} – ${g(L.at(-1))}` : ''}</small></span>${ikon('cop', _('{0} ekstresini sil', ekstreAd(s)), `data-ekstresil="${esc(s.id)}"`)}</li>`; }).join('')}</ul><small class="soft">${_('Silince içindeki işlemler de gider. Elle eklediklerin ve başka ekstrede de geçenler kalır.')}</small>` : `<p class="soft">${_('Henüz ekstre eklemedin.')}</p>` }; };
+const temizlePenceresi = () => ({ baslik: _('Bütün veriler silinsin mi?'), ic: `<p>${_('Ekstreler, elle eklediklerin, gruplar, sınırlar, abonelikler ve yedekler silinir. Geri alınamaz.')}</p><p class="soft">${_('Dil ve para birimi gibi ayarların kalır.')}</p><div class="sira"><button type="button" class="dug tehlike" data-temizleonay>${ik('cop')}${_('Hepsini sil')}</button><button type="button" class="duz" data-gerigit>${_('Vazgeç')}</button></div>` });
+async function temizle() {
+  await kuyruk; const o = await sunucudan('/api/temizle', { method: 'POST' });
+  V = o.veri; rev = o.rev; geri = sonuc = null; ay = gun = ara = ''; $('pencere').close(); git('ozet'); haber(_('Bütün veriler silindi.'));
+}
 let yedekler = [];
 const yedekAd = a => tarih(a.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' }) + (a.length > 10 ? `, ${a.slice(11, 13)}:${a.slice(13, 15)}` : '');
 const yedekPenceresi = () => ({ baslik: _('Yedekten dön'), ic: yedekler.length ? `<p class="soft">${_('Her yedek, o günkü ilk değişiklikten önceki haldir. Şu anki halin de yedeklenir.')}</p><ul class="liste">${yedekler.map(y => `<li><button class="satir" data-yedek="${y.ad}"><span class="yay"><b>${yedekAd(y.ad)}</b><small>${_('{0} işlem', y.islem)}, ${_('{0} abonelik', y.abone)}</small></span></button></li>`).join('')}</ul>` : `<p class="soft">${_('Henüz yedek yok. Uygulamayı kullandığın günlerde kendiliğinden alınır.')}</p>` });
@@ -359,6 +383,12 @@ document.addEventListener('click', e => {
   else if ('tumu' in d) { ara = ''; pencere(tumPenceresi); }
   else if ('yedekler' in d) sunucudan('/api/yedekler').then(L => { yedekler = L; pencere(yedekPenceresi); }).catch(sorun);
   else if (d.yedek) yedegeDon(d.yedek).catch(sorun);
+  else if ('kur' in d) kur().catch(sorun);
+  else if ('teklifkapat' in d) $('teklif').hidden = true;
+  else if ('ekstreler' in d) pencere(ekstrePenceresi);
+  else if (d.ekstresil) { const v = structuredClone(V), ad = ekstreAd(ekstreler().find(s => s.id === d.ekstresil)); ekstreSil(V, d.ekstresil); gun = ''; sonuc = null; haber(_('{0} silindi.', ad), v); yigin = [null]; bitir(); }
+  else if ('temizle' in d) pencere(temizlePenceresi);
+  else if ('temizleonay' in d) { b.disabled = true; temizle().catch(sorun); }
   else if ('uygkapat' in d) uygKapat().catch(sorun);
   else if ('grupekle' in d) pencere(grupFormu());
   else if ('sec' in d) $('dosya').click();
@@ -393,7 +423,9 @@ for (const olay of ['pointerover', 'focusin']) document.addEventListener(olay, e
   const b = e.target.closest?.('.bilgi'); if (!b) return; b.classList.remove('kapali'); const k = b.lastElementChild, s = b.closest('dialog')?.getBoundingClientRect() || { left: 0, right: document.documentElement.clientWidth };
   k.style.translate = ''; const o = k.getBoundingClientRect(); k.style.translate = `${Math.max(s.left + 14 - o.left, Math.min(0, s.right - 14 - o.right))}px`;
 });
-addEventListener('keydown', e => { if (e.key === 'Escape') for (const b of document.querySelectorAll('.bilgi')) b.classList.add('kapali'); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; $('teklif').hidden = true; for (const b of document.querySelectorAll('.bilgi')) b.classList.add('kapali'); });
 
-fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; git('ozet', false); })
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; });
+addEventListener('appinstalled', () => { kurulum = null; kurulu = true; $('teklif').hidden = true; });
+fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; git('ozet', false); })
   .catch(() => { uyari = _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.'); git('ilk', false); });

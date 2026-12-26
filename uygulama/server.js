@@ -13,10 +13,10 @@ const YEDEKAD = /^\d{4}-\d\d-\d\d(-\d{6})?\.json$/, TARIH = /^\d{4}-\d\d-\d\d$/,
 function gecerli(v) {
   if (!v || !['abonelikler', 'degil', 'biten', 'gruplar', 'islemler'].every(k => Array.isArray(v[k])) || typeof v.kurallar !== 'object' || !v.kurallar) return false;
   const y = v.ayar; if (!y || !['tr', 'en'].includes(y.dil) || !/^[A-Z]{3}$/.test(y.para) || typeof y.kurus !== 'boolean' || typeof y.bildirim !== 'boolean') return false;
-  const G = new Set(['?', '-', '+', ...v.gruplar.map(g => g?.id)]);
+  const G = new Set(['?', '-', '+', ...v.gruplar.map(g => g?.id)]), E = v.ekstreler ?? []; if (!Array.isArray(E) || !E.every(s => s && metin(s.id) && typeof s.ad === 'string' && TARIH.test(s.tarih))) return false;
   return v.gruplar.length > 0 && v.gruplar.every(g => g && metin(g.id) && metin(g.ad) && Number.isFinite(g.sinir) && g.sinir >= 0 && typeof g.say === 'boolean')
     && v.abonelikler.every(a => a && metin(a.id) && metin(a.ad) && Number.isFinite(a.tutar) && a.tutar > 0 && ['ay', 'yıl'].includes(a.donem) && TARIH.test(a.son) && ['', 'kalsin', 'iptal'].includes(a.karar))
-    && v.islemler.every(x => x && metin(x.id) && metin(x.ham) && Number.isFinite(x.tutar) && TARIH.test(x.tarih) && G.has(x.g)) && Object.values(v.kurallar).every(g => g !== '?' && G.has(g));
+    && v.islemler.every(x => x && metin(x.id) && metin(x.ham) && Number.isFinite(x.tutar) && TARIH.test(x.tarih) && G.has(x.g) && (x.e === undefined || (Array.isArray(x.e) && x.e.length > 0 && x.e.every(i => E.some(s => s.id === i))))) && Object.values(v.kurallar).every(g => g !== '?' && G.has(g));
 }
 const coz = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const yaz = (f, o) => { fs.writeFileSync(f + '.tmp', JSON.stringify(o, null, 1)); fs.renameSync(f + '.tmp', f); };
@@ -132,7 +132,7 @@ function tik() {
 }
 
 /* ---------- HTTP ---------- */
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 let okunuyor = false;
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
@@ -148,7 +148,7 @@ const sunucu = http.createServer(async (req, res) => {
     const J = async max => { const b = await govde(req, max); try { return JSON.parse(b.toString('utf8')); } catch { throw hata('Bozuk istek'); } };
     switch (`${req.method} ${yol}`) {
       case 'GET /api/ben': return json({ uygulama: 'nereye-gitti' });
-      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar() });
+      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar(), kurulu: !!edgeUygulama() });
       case 'PUT /api/veri': {
         const g = await J(20e6), e = veriOku();
         if (g?.rev !== e.rev) return json({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', ...e }, 409);
@@ -162,6 +162,13 @@ const sunucu = http.createServer(async (req, res) => {
       case 'GET /api/yedek': {
         const f = new URL(req.url, 'http://x').searchParams.get('ad') + '.json'; if (!YEDEKAD.test(f) || !fs.existsSync(path.join(YEDEK, f))) return json({ hata: 'Bulunamadı' }, 404);
         return json({ veri: H.tamamla(coz(path.join(YEDEK, f)).veri) });
+      }
+      // Yedekler ve kenara alınmış bozuk dosyalar da silinir; yalnız ayarlar kalır. Sürüm numarası artar ki açık başka pencere eskisini geri yazmasın.
+      case 'POST /api/temizle': {
+        const e = veriOku(), o = { rev: e.rev + 1, veri: { ...H.bosVeri(), ayar: e.veri.ayar } }; yaz(F.veri, o);
+        for (const f of fs.readdirSync(YEDEK)) fs.unlinkSync(path.join(YEDEK, f));
+        for (const f of fs.readdirSync(VERI)) if (/^(veri|bildirim)\.json/.test(f) && f !== 'veri.json') fs.unlinkSync(path.join(VERI, f));
+        return json(o);
       }
       case 'POST /api/kapat': for (const p of suren) p.kill(); json({ tamam: true }); return setTimeout(() => process.exit(0), 200);
       case 'POST /api/oku': {
@@ -180,9 +187,24 @@ const sunucu = http.createServer(async (req, res) => {
   }
 });
 
+// Edge'e kurulmuş uygulamayı, Edge'in oluşturduğu kısayollardan bulur. .lnk içindeki değişkenler UTF-16 metindir; --app-id ve bu kapının adresi aranır.
+let edgeOnbellek;
+function edgeUygulama() {
+  if (!WIN) return null; if (edgeOnbellek?.t > Date.now() - 60e3) return edgeOnbellek.u;
+  const ad = process.env.APPDATA || '', L = [], tara = (k, d) => { let D; try { D = fs.readdirSync(k, { withFileTypes: true }); } catch { return; } for (const e of D) { const y = path.join(k, e.name); if (e.isDirectory() && d < 2) tara(y, d + 1); else if (e.name.toLowerCase().endsWith('.lnk')) L.push(y); } };
+  for (const y of [path.join(ad, 'Microsoft', 'Windows', 'Start Menu', 'Programs'), path.join(process.env.USERPROFILE || '', 'Desktop'), path.join(ad, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) tara(y, 0);
+  let u = null;
+  for (const l of L) {
+    let m; try { m = fs.readFileSync(l).toString('utf16le'); } catch { continue; }
+    const id = (m.includes(`127.0.0.1:${PORT}/`) || m.includes(`localhost:${PORT}/`)) && /--app-id=([a-p]{32})/.exec(m); if (!id) continue;
+    u = { id: id[1], profil: (/--profile-directory=([^\s"\u0000]+)/.exec(m) || [, 'Default'])[1] }; break;
+  }
+  edgeOnbellek = { t: Date.now(), u }; return u;
+}
 function pencereAc() {
   if (!process.argv.includes('--ac')) return; const adres = `http://127.0.0.1:${PORT}`;
-  const p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--app=${adres}`], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
+  // Kurulduysa kendi kimliğiyle açılır: görev çubuğunda kendi simgesi olur.
+  const u = edgeUygulama(), p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', ...(u ? [`--profile-directory=${u.profil}`, `--app-id=${u.id}`] : [`--app=${adres}`])], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));
 }
 sunucu.on('error', e => {

@@ -18,6 +18,7 @@ Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalı
 - Ekstreyi Claude okusun istersen yalnız kendi Claude hesabına gider ve önce sana sorulur. PDF olduğu gibi, içindeki bütün işlemlerle; CSV'den yalnız açıklama ve tutar gönderilir, kart numarası ve IBAN silinir.
 - CSV'yi hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
 - Ekstre dosyası kaydedilmez. İstersen adını, kart numaranı ve IBAN'ını dosyadan önceden silebilirsin.
+- Ayarlar'dan tek bir ekstreyi ya da yedeklerle birlikte bütün verileri silebilirsin.
 
 ## Doğruluk
 

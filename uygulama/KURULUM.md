@@ -36,7 +36,7 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 - **Ekstre ekle:** PDF ya da CSV ver. Emin olunamayanları uygulama sorar, cevabı hatırlar.
 - **Özet:** ayın toplamı, beş ayrı grafik, geçen aya göre fark, bütün işlemler ve arama.
 - **Gruplar ve Abonelikler:** aylık sınır koy, aboneliklere karar ver.
-- **Ayarlar:** dil, para birimi, bildirim, yedekten dönme, uygulamayı kapatma.
+- **Ayarlar:** dil, para birimi, bildirim, bilgisayara kurma (kendi simgesi), ekstre silme, yedekten dönme, bütün verileri silme, uygulamayı kapatma.
 
 ## Sorun çıkarsa
 - **Windows "bilgisayarınız korundu" diyor:** dosyalar imzasız. *Ek bilgi* > *Yine de çalıştır* ya da `uygulama/` içindeki aynı adlı `.cmd`.

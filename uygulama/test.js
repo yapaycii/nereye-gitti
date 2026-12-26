@@ -53,6 +53,17 @@ test('aktarma: üst üste binen ekstre, kural, aynı gün iki eş ödeme', () =>
   assert.equal(H.aktar(v, [[is('2027-01-02', 'FIRIN', 30)]], kimlik).veri.islemler.at(-1).g, 'yeme', 'kural sonraki ekstrede geçerli');
   H.grupla(v, v.islemler[0], 'diger', false, kimlik); assert.deepEqual(v.islemler.map(x => x.g), ['diger', 'yeme', 'yeme']);
 });
+test('ekstre silme: ortak ve elle işlemler kalır, abonelik geri gider, aynı ekstre iki kez listelenmez', () => {
+  const kas = [dizi('2026-11-03', 190), is('2026-11-30', 'A', 5)], ara = [is('2026-11-30', 'A', 5), dizi('2026-12-03', 230), is('2026-12-04', 'SPOR', 90, 'abone', 'Spor'), is('2026-12-05', 'MANAV LTD', 40)];
+  let v = H.bosVeri(); v.islemler.push({ id: 'e', elle: true, ...is('2026-12-05', 'pazar', 40, 'yeme') });
+  v = H.aktar(v, [kas, ara], kimlik, ['kas.pdf', 'ara.pdf']).veri; v = H.aktar(v, [ara], kimlik, ['ara.pdf']).veri; assert.deepEqual(v.ekstreler.map(s => s.ad), ['kas.pdf', 'ara.pdf']);
+  const [k, a] = v.ekstreler.map(s => s.id), y = structuredClone(v); H.ekstreSil(v, a);
+  assert.deepEqual(v.islemler.map(x => [x.ham, x.g, !!x.elle]), [['pazar', 'yeme', true], ['DIZIFLIX.COM', 'abone', false], ['A', 'market', false]]); assert.deepEqual(v.abonelikler.map(x => [x.ad, x.tutar, x.son, x.eski]), [['Diziflix', 190, '2026-11-03', 0]]);
+  H.ekstreSil(y, k); assert.equal(y.islemler.filter(x => x.ham === 'A').length, 1); H.ekstreSil(y, a); assert.deepEqual([y.islemler.map(x => x.id), y.abonelikler, y.ekstreler], [['e'], [], []]);
+  // Liste tutulmadan önceki veri: ekstre yeniden verilince adını alır, kalanı 'eski' ile silinir.
+  const o = { ...H.bosVeri(), islemler: [{ id: '1', ...is('2026-10-01', 'X', 1) }, { id: '2', ...is('2026-11-30', 'A', 5) }] }, r = H.aktar(o, [[is('2026-11-30', 'A', 5)]], kimlik, ['b.csv']); assert.equal(r.yeni, 0);
+  H.ekstreSil(r.veri, 'eski'); assert.deepEqual(r.veri.islemler.map(x => x.id), ['2']);
+});
 test('abonelik: zam, karar, değil, biten, soruda seçilen', () => {
   let v = kur(dizi('2026-11-03', 190), dizi('2026-12-03', 230), is('2026-08-01', 'ESKI SPOR', 5, 'abone', 'Eski Spor'), is('2026-12-14', 'MRKT*8842', 149, '?'));
   assert.deepEqual(v.abonelikler.map(a => [a.ad, a.eski, H.zamYuzde(a)]), [['Diziflix', 190, 21]], 'biten eklenmez'); v.abonelikler[0].karar = 'kalsin';
@@ -159,8 +170,14 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const Y = async () => (await fetch(U + '/api/yedekler')).json(), [y0] = await Y(); assert.deepEqual([y0.ad, y0.abone], [H.bugun(), 1]);
   const eski = (await (await fetch(U + '/api/yedek?ad=' + y0.ad)).json()).veri; assert.equal((await put({ rev: 2, veri: H.bosVeri() })).status, 200); assert.equal((await put({ rev: 3, veri: eski, donus: true })).status, 200);
   assert.deepEqual([(await al()).veri.abonelikler.length, (await Y()).map(y => y.abone).sort()], [1, [0, 1]]); assert.equal((await fetch(U + '/api/yedek?ad=../veri')).status, 404);
-  assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
+  for (const y of ['kapat', 'temizle']) assert.equal((await fetch(`${U}/api/${y}`, { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
+  assert.equal((await put({ rev: 4, veri: { ...v, ekstreler: [] } })).status, 400, 'listede olmayan ekstreye bağlı işlem kaydedilmez');
+  assert.match((await fetch(U + '/uygulama.webmanifest')).headers.get('content-type'), /manifest/);
   const bitti = new Promise(r => { p.removeAllListeners('exit'); p.once('exit', r); }); assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: U } })).status, 200); await bitti; fs.readdirSync(path.join(veri, 'yedek')).filter(f => f.length > 15).forEach(f => fs.unlinkSync(path.join(veri, 'yedek', f)));
   fs.writeFileSync(path.join(veri, 'veri.json'), '{bozuk'); p = await ac();
   assert.equal((await al()).veri.abonelikler.length, 1, 'yedekten döner'); assert.ok(fs.readdirSync(veri).some(f => f.includes('.bozuk-')));
+  // Bütün veriler silinir: yedek ve bozuk dosya kalmaz, ayar kalır, eski pencere üstüne yazamaz.
+  const s = await al(); s.veri.ayar.dil = 'en'; assert.equal((await put({ rev: s.rev, veri: s.veri })).status, 200);
+  const z = await (await fetch(U + '/api/temizle', { method: 'POST', headers: { origin: U } })).json(); assert.deepEqual([z.veri.islemler, z.veri.abonelikler, z.veri.ekstreler, z.veri.ayar.dil], [[], [], [], 'en']);
+  assert.deepEqual(fs.readdirSync(veri).sort(), ['veri.json', 'yedek']); assert.deepEqual(await Y(), []); assert.equal((await put({ rev: s.rev + 1, veri: s.veri })).status, 409);
 });

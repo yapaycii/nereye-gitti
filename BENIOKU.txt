@@ -33,6 +33,7 @@ Bize ya da başka birine gönderilmez. Ekstreyi Claude okusun istersen yalnız
 kendi Claude hesabına gider ve önce sana sorulur: PDF olduğu gibi, CSV'den
 yalnız açıklama ve tutar. Ekstre dosyası kaydedilmez. İstersen adını, kart
 numaranı ve IBAN'ını dosyadan önceden silebilirsin.
+Ayarlar'dan tek bir ekstreyi ya da bütün verileri silebilirsin.
 
 
 GÜNCELLEME VE KALDIRMA
