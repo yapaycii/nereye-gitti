@@ -16,26 +16,67 @@
   const sade = s => String(s ?? '').toLocaleUpperCase('tr').replace(/[İIŞĞÜÖÇ]/g, c => 'IISGUOC'['İIŞĞÜÖÇ'.indexOf(c)]);
   // Aynı üye iş yerini sonraki ekstrede tanımak için: uzun işlem numaraları ve işaretler atılır.
   const anahtar = s => sade(s).replace(/\d{5,}/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
-  const bosVeri = () => ({ abonelikler: [], sorulacak: [], degil: [], biten: [] });
+  const GRUPLAR = [['ev', 'Ev'], ['market', 'Market'], ['yeme', 'Yeme içme'], ['ulasim', 'Ulaşım'], ['abone', 'Abonelikler'], ['giyim', 'Giyim'], ['saglik', 'Sağlık'], ['diger', 'Diğer']];
+  const bosVeri = () => ({ gruplar: GRUPLAR.map(([id, ad]) => ({ id, ad, sinir: 0, say: true })), islemler: [], kurallar: {}, abonelikler: [], degil: [], biten: [] });
+  // İlk sürümün yalnız abonelik tutan verisi de açılır.
+  const tamamla = v => { const { sorulacak = [], ...k } = v; return { ...bosVeri(), ...k, abonelikler: [...(k.abonelikler || []), ...sorulacak] }; };
 
-  // Okunan ekstreyi eldeki listeye ekler. Verilmiş kararlar ve "abonelik değil" cevapları korunur.
-  function birlestir(veri, bulunan, kimlik) {
-    const v = structuredClone(veri), say = { yeni: 0, guncel: 0 };
+  /* ---------- işlemler ve gruplar ---------- */
+  const kurus = l => Math.round(l.reduce((t, x) => t + x.tutar, 0) * 100) / 100;
+  const ayi = x => x.tarih.slice(0, 7);
+  const aylar = v => [...new Set(v.islemler.map(ayi))].sort();
+  const grupToplam = (v, g, ay, gun = 31) => kurus(v.islemler.filter(x => x.g === g && ayi(x) === ay && +x.tarih.slice(8) <= gun));
+  const toplam = (v, ay, gun) => Math.round(v.gruplar.filter(g => g.say).reduce((t, g) => t + grupToplam(v, g.id, ay, gun), 0) * 100) / 100;
+  // Son ayın ekstresi ayın ortasında bittiyse önceki ayın da yalnız aynı günlerine bakılır. Önceki ay baştan eksikse karşılaştırma yapılmaz.
+  function onceki(v, ay) {
+    const A = aylar(v), p = ayEkle(ay + '-01', -1).slice(0, 7); if (!A.includes(p) || !A.includes(ay)) return null;
+    if (p === A[0] && v.islemler.filter(x => ayi(x) === p).every(x => +x.tarih.slice(8) > 5)) return null;
+    const son = Math.max(...v.islemler.filter(x => ayi(x) === ay).map(x => +x.tarih.slice(8)));
+    return { ay: p, gun: ay === A.at(-1) && son < gunSay(ay) - 2 ? son : 31 };
+  }
+  const gunSay = ay => { const [y, a] = ay.split('-').map(Number); return new Date(y, a, 0).getDate(); };
+
+  // Tek işlemi ya da aynı iş yerinin hepsini gruba koyar; "hep" sonraki ekstreler için de geçerlidir.
+  function grupla(v, x, g, hep, kimlik) {
+    const k = anahtar(x.ham); if (hep && k) { v.kurallar[k] = g; for (const y of v.islemler) if (anahtar(y.ham) === k) y.g = g; } else x.g = g;
+    if (g !== 'abone' || !k || v.abonelikler.some(a => a.anahtar === k)) return;
+    v.degil = v.degil.filter(d => d !== k); const o = v.islemler.filter(y => anahtar(y.ham) === k && y.tutar > 0);
+    if (o.length) aboneBirlestir(v, [{ ad: x.ham.slice(0, 60), ham: x.ham, donem: 'ay', odemeler: o }], kimlik);
+  }
+  function grupBirlestir(v, a, b) { for (const x of v.islemler) if (x.g === a) x.g = b; for (const k in v.kurallar) if (v.kurallar[k] === a) v.kurallar[k] = b; v.gruplar = v.gruplar.filter(g => g.id !== a); }
+  // Aynı adla ikinci grup açılmaz, var olan döner.
+  function grupAc(v, ad, kimlik) { ad = ad.trim(); let g = v.gruplar.find(g => sade(g.ad) === sade(ad)); if (!g) v.gruplar.push(g = { id: kimlik(), ad, sinir: 0, say: true }); return g; }
+
+  // Okunan dosyaları eldeki veriye ekler. Üst üste binen ekstrelerde aynı işlem ikinci kez sayılmaz.
+  function aktar(veri, dosyalar, kimlik) {
+    const v = structuredClone(veri), ab = new Map(); let yeni = 0; const imza = x => `${x.tarih}|${x.tutar.toFixed(2)}|${anahtar(x.ham).split(' ')[0]}`;
+    for (const L of dosyalar) {
+      const eski = new Map(); for (const x of v.islemler) eski.set(imza(x), (eski.get(imza(x)) || 0) + 1);
+      for (const { ab: a, ...x } of L) {
+        const k = anahtar(x.ham), i = imza(x); if (a && k && !v.degil.includes(k)) ab.set(k, ab.get(k) || { ...a, ham: x.ham });
+        if (eski.get(i)) { eski.set(i, eski.get(i) - 1); continue; }
+        const kural = k && Object.hasOwn(v.kurallar, k) ? v.kurallar[k] : null;
+        v.islemler.push({ ...x, id: kimlik(), g: kural ?? (x.g === 'abone' && v.degil.includes(k) ? '?' : x.g) }); yeni++;
+      }
+    }
+    const bitis = v.islemler.reduce((q, x) => x.tarih > q ? x.tarih : q, ''), once = v.abonelikler.length;
+    // Son işlemden 45 günden önce kesilmiş aylık ödeme zaten bitmiştir.
+    aboneBirlestir(v, [...ab].map(([k, a]) => ({ ...a, odemeler: v.islemler.filter(x => x.tutar > 0 && anahtar(x.ham) === k) })).filter(a => a.odemeler.length && (a.donem !== 'ay' || gunFarki(a.odemeler.reduce((q, x) => x.tarih > q ? x.tarih : q, ''), bitis) <= 45)), kimlik);
+    return { veri: v, yeni, abone: v.abonelikler.length - once };
+  }
+  // Verilmiş kararlar ve "abonelik değil" cevapları korunur.
+  function aboneBirlestir(v, bulunan, kimlik) {
     for (const b of bulunan) {
       const k = anahtar(b.ham) || anahtar(b.ad), o = [...b.odemeler].sort((x, y) => x.tarih < y.tarih ? -1 : 1), son = o.at(-1);
-      if (!k || !son || v.degil.includes(k)) continue;
-      if (v.biten.some(x => x.anahtar === k && son.tarih <= x.tarih)) continue;
-      const es = x => x.anahtar === k || sade(x.ad) === sade(b.ad), var_ = v.abonelikler.find(es) || v.sorulacak.find(es);
-      const farkli = o.findLast(x => x.tutar !== son.tutar), artti = (y, e) => y > e * 1.02 ? e : 0;
+      if (!k || !son || v.degil.includes(k) || v.biten.some(x => x.anahtar === k && son.tarih <= x.tarih)) continue;
+      const var_ = v.abonelikler.find(x => x.anahtar === k || sade(x.ad) === sade(b.ad)), farkli = o.findLast(x => x.tutar !== son.tutar), artti = (y, e) => y > e * 1.02 ? e : 0;
       if (var_) {
         if (son.tarih <= var_.son) continue;
         if (son.tutar !== var_.tutar) { var_.eski = artti(son.tutar, var_.tutar); var_.tutar = son.tutar; }
-        var_.son = son.tarih; say.guncel++; continue;
+        var_.son = son.tarih; continue;
       }
-      (b.emin ? v.abonelikler : v.sorulacak).push({ id: kimlik(), ad: b.ad, anahtar: k, ham: b.ham, tutar: son.tutar, donem: b.donem, son: son.tarih, eski: farkli ? artti(son.tutar, farkli.tutar) : 0, karar: '', kez: o.length });
-      say.yeni++;
+      v.abonelikler.push({ id: kimlik(), ad: b.ad, anahtar: k, ham: b.ham, tutar: son.tutar, donem: b.donem, son: son.tarih, eski: farkli ? artti(son.tutar, farkli.tutar) : 0, karar: '', kez: o.length });
     }
-    return { veri: v, ...say };
   }
 
   // Bugün haber verilecekler. Kalsın denen aylıklar susar; yıllık ödeme bir hafta önceden hep söylenir.
@@ -48,8 +89,8 @@
   }
 
   // Alanı tutara göre, kareye yakın dikdörtgenlere böler (squarified treemap).
-  function bol(l, W, H) {
-    const top = topla(l), D = [...l].sort((a, b) => yillik(b) - yillik(a)).map(a => ({ a, s: yillik(a) / top * W * H })), cik = [];
+  function bol(l, W, H, deger = yillik) {
+    const top = l.reduce((t, a) => t + deger(a), 0), D = [...l].sort((a, b) => deger(b) - deger(a)).map(a => ({ a, s: deger(a) / top * W * H })), cik = [];
     let x = 0, y = 0, w = W, h = H;
     const kotu = (r, k) => { const t = r.reduce((q, d) => q + d.s, 0); return Math.max(...r.map(d => Math.max(k * k * d.s / (t * t), t * t / (k * k * d.s)))); };
     while (D.length) {
@@ -61,6 +102,6 @@
     }
     return cik;
   }
-  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, birlestir, hatirlat, bol };
+  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, tamamla, aylar, ayi, grupToplam, toplam, onceki, grupla, grupBirlestir, grupAc, aktar, hatirlat, bol };
   if (typeof module !== 'undefined') module.exports = H; else kok.Hesap = H;
 })(globalThis);

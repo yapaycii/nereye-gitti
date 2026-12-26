@@ -2,7 +2,8 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
 const H = require('./public/hesap.js'), O = require('./oku.js');
 let n = 0; const kimlik = () => 'k' + ++n;
-const bulunan = (x = {}) => ({ ad: 'Diziflix', ham: 'DIZIFLIX.COM', emin: true, donem: 'ay', odemeler: [{ tarih: '2026-11-03', tutar: 190 }, { tarih: '2026-12-03', tutar: 230 }], ...x });
+const is = (tarih, ham, tutar, g = 'market', ab) => ({ tarih, ham, tutar, g, ...(ab ? { ab: { ad: ab, donem: 'ay' } } : {}) }), dizi = (tarih, tutar) => is(tarih, 'DIZIFLIX.COM', tutar, 'abone', 'Diziflix');
+const GR = H.bosVeri().gruplar, kur = (...L) => H.aktar(H.bosVeri(), [L], kimlik).veri;
 
 test('tutar ve tarih biçimleri', () => {
   for (const [s, v] of [['1.234,56', 1234.56], ['1,234.56', 1234.56], ['-6.000,00 TL', -6000], ['150,00-', -150], ['1.500', 1500], ['99.90', 99.9], ['1.234.567', 1234567], ['250', 250], ['₺89,9', 89.9]]) assert.equal(O.tutarOku(s), v, s);
@@ -18,31 +19,55 @@ test('sonraki ödeme: ay sonu, yıl, bugün', () => {
 test('CSV: kodlama, gelir, kart ve IBAN', () => {
   const m = 'Hesap;TR00 0000 0000 0000 0000 0000 00\r\nİşlem Tarihi;Açıklama;Tutar;Bakiye\r\n03.11.2026;"ŞOK; MARKET";-120,50;900\r\n04.11.2026;4000 0000 0000 0002 DIZI;-50,00;850\r\n05.11.2026;TR000000000000000000000000 X;-10,00;1\r\n15.11.2026;MAAŞ;60.000,00;1\r\n';
   const w = Buffer.from([...m].map(c => ({ İ: 0xDD, ş: 0xFE, ç: 0xE7, ı: 0xFD, Ş: 0xDE }[c] ?? c.charCodeAt(0))));
-  for (const b of [Buffer.from(m), w]) assert.deepEqual(O.csvOku(b).map(x => [x.tarih, x.ham, x.tutar]), [['2026-11-03', 'ŞOK; MARKET', 120.5], ['2026-11-04', '[gizli] DIZI', 50], ['2026-11-05', '[gizli] X', 10]]);
+  for (const b of [Buffer.from(m), w]) assert.deepEqual(O.csvOku(b).map(x => [x.tarih, x.ham, x.tutar, x.giren]), [['2026-11-03', 'ŞOK; MARKET', 120.5, false], ['2026-11-04', '[gizli] DIZI', 50, false], ['2026-11-05', '[gizli] X', 10, false], ['2026-11-15', 'MAAŞ', 60000, true]]);
   assert.throws(() => O.csvOku(Buffer.from('a;b\n1;2')), /sütunlarını/);
 });
-test('kural: aylığı bulur; taksiti, düzensizi ve biteni bulmaz', () => {
-  const s = (ham, ...L) => L.map(([tarih, tutar]) => ({ tarih, ham, tutar }));
-  const r = O.kural([...s('DIZI', ['2026-10-03', 190], ['2026-11-03', 190], ['2026-12-03', 230]), ...s('X TAKSIT 2/6', ['2026-11-01', 5], ['2026-12-01', 5]), ...s('MARKET', ['2026-11-01', 50], ['2026-11-09', 60], ['2026-12-20', 50]), ...s('ESKI', ['2026-08-01', 5], ['2026-09-01', 5])]);
-  assert.deepEqual(r.map(x => [x.ad, x.emin]), [['DIZI', false]]);
+test('PDF cevabı: toplam kontrolü, gelir, iade, tanınmayan', () => {
+  const i = (aciklama, tutar, grup, x = {}) => ({ tarih: '2026-12-03', aciklama, tutar, giren: false, grup, emin: true, ...x });
+  const c = { tur: 'hesap', ilkBakiye: 1000, sonBakiye: 1759.7, islemler: [i('MARKET', 200.1, 'market'), i('IADE', 10, 'market', { giren: true }), i('MAAS', 1000, 'sayma', { giren: true }), i('KART BORCU', 50, 'sayma'), i('NE BU', .2, 'market', { emin: false })] };
+  const r = O.pdfTemizle(c, GR); assert.deepEqual([r.durum, r.fark, r.okunan], ['tam', 0, 5]);
+  assert.deepEqual(r.islemler.map(x => [x.ham, x.tutar, x.g]), [['MARKET', 200.1, 'market'], ['IADE', -10, 'market'], ['KART BORCU', 50, '-'], ['NE BU', .2, '?']]);
+  const eksik = O.pdfTemizle({ ...c, islemler: c.islemler.slice(1) }, GR); assert.deepEqual([eksik.durum, eksik.fark], ['fark', 200.1]);
+  assert.equal(O.pdfTemizle({ ...c, sonBakiye: null }, GR).durum, 'yok');
+  assert.equal(O.pdfTemizle({ tur: 'kart', ilkBakiye: 100, sonBakiye: 150, islemler: [i('A', 150, 'market'), i('ODEME', 100, 'sayma', { giren: true })] }, GR).durum, 'tam');
+  assert.equal(O.pdfTemizle({ ...c, islemler: [...c.islemler, i('X', -5, 'market')] }, GR).durum, 'fark', 'okunamayan satır saklanmaz');
+  assert.equal(O.pdfTemizle({ islemler: [i('A', 5, 'olmayan')] }, GR).islemler[0].g, '?'); assert.deepEqual(O.pdfTemizle(null, GR).islemler, []);
 });
-test('Claude cevabı denetlenir', () => {
-  const satir = [{ tarih: '2026-12-03', ham: 'D', tutar: 230 }], c = o => ({ abonelikler: [{ ad: 'D', ham: 'D', emin: true, donem: 'ay', odemeler: o }] });
-  assert.equal(O.temizle(c([{ tarih: '2026-12-03', tutar: 230 }, { tarih: '2026-11-03', tutar: 999 }]), satir)[0].odemeler.length, 1, 'dosyada olmayan ödeme atılır');
-  assert.deepEqual(O.temizle(c([{ tarih: 'dün', tutar: 5 }, { tarih: '2026-12-03', tutar: -5 }]), null), []);
-  assert.deepEqual(O.temizle({ ...c([{ tarih: '2026-08-03', tutar: 5 }]), sonIslem: '2026-12-20' }, null), [], 'bitmiş abonelik');
-  assert.deepEqual(O.temizle(null, null), []);
+test('CSV kararı: tutar dosyadan gelir, eksik karar sorulur', () => {
+  const G = O.csvGrupla([{ tarih: '2026-12-01', ham: 'MIGROS 123456', tutar: 5 }, { tarih: '2026-12-02', ham: 'MIGROS 999999', tutar: 7 }, { tarih: '2026-12-03', ham: 'BILINMEZ', tutar: 9 }]);
+  assert.equal(G.length, 2);
+  assert.deepEqual(O.csvTemizle({ kararlar: [{ no: 1, grup: 'market', emin: true }] }, G, GR).map(x => [x.tutar, x.g]), [[5, 'market'], [7, 'market'], [9, '?']]);
+  assert.ok(O.csvTemizle(null, G, GR).every(x => x.g === '?'));
 });
-test('birleştirme: zam, karar, değil, biten', () => {
-  let { veri: v } = H.birlestir(H.bosVeri(), [bulunan(), bulunan({ ad: 'MRKT', ham: 'MRKT*8842', emin: false })], kimlik);
-  assert.equal(v.abonelikler[0].eski, 190); assert.equal(H.zamYuzde(v.abonelikler[0]), 21); assert.equal(v.sorulacak.length, 1);
-  v.abonelikler[0].karar = 'kalsin'; v.degil.push(v.sorulacak.pop().anahtar);
-  let r = H.birlestir(v, [bulunan({ odemeler: [{ tarih: '2027-01-03', tutar: 260 }] }), bulunan({ ad: 'MRKT', ham: 'MRKT*8842', emin: false })], kimlik);
-  assert.deepEqual([r.yeni, r.guncel, r.veri.sorulacak.length], [0, 1, 0]);
-  assert.deepEqual((({ tutar, eski, karar, son }) => [tutar, eski, karar, son])(r.veri.abonelikler[0]), [260, 230, 'kalsin', '2027-01-03']);
-  assert.equal(H.birlestir(r.veri, [bulunan()], kimlik).guncel, 0, 'eski ekstre geri almaz');
+test('aktarma: üst üste binen ekstre, kural, aynı gün iki eş ödeme', () => {
+  const L = [is('2026-12-01', 'FIRIN', 20), is('2026-12-01', 'FIRIN', 20), is('2026-12-02', 'FIRIN', 20)];
+  let v = kur(...L); assert.equal(v.islemler.length, 3); assert.equal(H.aktar(v, [L], kimlik).yeni, 0);
+  assert.equal(H.aktar(H.bosVeri(), [L, [...L, is('2026-12-05', 'KASAP', 9)]], kimlik).yeni, 4);
+  H.grupla(v, v.islemler[0], 'yeme', true, kimlik); assert.ok(v.islemler.every(x => x.g === 'yeme'));
+  assert.equal(H.aktar(v, [[is('2027-01-02', 'FIRIN', 30)]], kimlik).veri.islemler.at(-1).g, 'yeme', 'kural sonraki ekstrede geçerli');
+  H.grupla(v, v.islemler[0], 'diger', false, kimlik); assert.deepEqual(v.islemler.map(x => x.g), ['diger', 'yeme', 'yeme']);
+});
+test('abonelik: zam, karar, değil, biten, soruda seçilen', () => {
+  let v = kur(dizi('2026-11-03', 190), dizi('2026-12-03', 230), is('2026-08-01', 'ESKI SPOR', 5, 'abone', 'Eski Spor'), is('2026-12-14', 'MRKT*8842', 149, '?'));
+  assert.deepEqual(v.abonelikler.map(a => [a.ad, a.eski, H.zamYuzde(a)]), [['Diziflix', 190, 21]], 'biten eklenmez'); v.abonelikler[0].karar = 'kalsin';
+  v = H.aktar(v, [[dizi('2027-01-03', 260)]], kimlik).veri; assert.deepEqual((({ tutar, eski, karar, son }) => [tutar, eski, karar, son])(v.abonelikler[0]), [260, 230, 'kalsin', '2027-01-03']);
+  H.grupla(v, v.islemler.find(x => x.g === '?'), 'abone', true, kimlik); assert.equal(v.abonelikler[1].tutar, 149);
+  v.degil.push(v.abonelikler.shift().anahtar); const r = H.aktar(v, [[dizi('2027-02-03', 260)]], kimlik); assert.deepEqual([r.abone, r.veri.islemler.at(-1).g], [0, '?']);
   v = H.bosVeri(); v.biten.push({ anahtar: 'DIZIFLIX COM', tarih: '2026-12-10', yillik: 1 });
-  assert.equal(H.birlestir(v, [bulunan()], kimlik).yeni, 0); assert.equal(H.birlestir(v, [bulunan({ odemeler: [{ tarih: '2027-01-03', tutar: 230 }] })], kimlik).yeni, 1, 'iptal sonrası çekim yeniden görünür');
+  assert.equal(H.aktar(v, [[dizi('2026-12-03', 230)]], kimlik).abone, 0); assert.equal(H.aktar(v, [[dizi('2027-01-03', 230)]], kimlik).abone, 1, 'iptal sonrası çekim yeniden görünür');
+});
+test('gruplar: toplam, iade, birleştirme, aynı ad, yarım ay', () => {
+  const v = kur(is('2026-11-02', 'A', 100), is('2026-11-28', 'A', 50), is('2026-12-02', 'A', 80), is('2026-12-09', 'A', -30.5), is('2026-12-10', 'KART', 999, '-'), is('2026-12-10', 'NE', 7, '?'), is('2026-12-10', 'B', 10, 'yeme'));
+  assert.equal(H.toplam(v, '2026-12'), 59.5); assert.deepEqual(H.onceki(v, '2026-12'), { ay: '2026-11', gun: 10 }); assert.equal(H.toplam(v, '2026-11', 10), 100);
+  assert.equal(H.onceki(v, '2026-11'), null); assert.equal(H.onceki(kur(is('2026-11-15', 'A', 1), is('2026-12-02', 'A', 1)), '2026-12'), null, 'baştan eksik ay karşılaştırılmaz');
+  assert.equal(H.onceki(kur(is('2026-11-01', 'A', 1), is('2026-12-30', 'A', 1)), '2026-12').gun, 31);
+  assert.equal(H.grupAc(v, ' MARKET ', kimlik).id, 'market'); const g = H.grupAc(v, 'Kedi', kimlik); H.grupla(v, v.islemler.at(-1), g.id, true, kimlik);
+  H.grupBirlestir(v, g.id, 'diger'); assert.equal(H.grupToplam(v, 'diger', '2026-12'), 10); assert.equal(v.kurallar.B, 'diger'); assert.equal(v.gruplar.length, 8);
+  v.gruplar.find(x => x.id === 'market').say = false; assert.equal(H.toplam(v, '2026-12'), 10);
+});
+test('ilk sürümün verisi açılır', () => {
+  const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });
+  assert.deepEqual([v.abonelikler.length, v.gruplar.length, v.islemler.length, v.degil[0], 'sorulacak' in v], [2, 8, 0, 'X', false]);
 });
 test('hatırlatma: bir kez, kalsın aylık susar, yıllık bir hafta önce', () => {
   const a = (id, donem, son, karar = '') => ({ id, donem, son, karar, ad: id, tutar: 1 }), g = '2026-12-25';
@@ -55,20 +80,21 @@ test('harita alanı tam doldurur', () => {
   assert.ok(Math.abs(B.reduce((t, b) => t + b.w * b.h, 0) - 4e5) < 1); assert.ok(B.every(b => b.x + b.w < 1000.01 && b.y + b.h < 400.01));
 });
 test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
-  const veri = fs.mkdtempSync(path.join(os.tmpdir(), 'abonelik-')), PORT = 4392, U = `http://127.0.0.1:${PORT}`;
+  const veri = fs.mkdtempSync(path.join(os.tmpdir(), 'nereye-')), PORT = 4392, U = `http://127.0.0.1:${PORT}`;
   const ac = () => new Promise((res, rej) => { const p = spawn(process.execPath, [path.join(__dirname, 'server.js'), `--port=${PORT}`, `--veri=${veri}`, '--sessiz', '--claude=yok-boyle-bir-program']); p.stdout.once('data', () => res(p)); p.once('exit', () => rej(new Error('sunucu açılmadı'))); });
   const kapat = p => new Promise(r => { p.removeAllListeners('exit'); p.once('exit', r); p.kill(); });
   let p = await ac(); t.after(async () => { await kapat(p); fs.rmSync(veri, { recursive: true, force: true }); });
   const put = (o, origin = U) => fetch(U + '/api/veri', { method: 'PUT', headers: { origin }, body: JSON.stringify(o) }), al = async () => (await fetch(U + '/api/veri')).json();
   assert.equal((await al()).claude, false);
-  const v = H.birlestir(H.bosVeri(), [bulunan()], kimlik).veri;
+  const v = kur(dizi('2026-12-03', 230));
   assert.equal((await put({ rev: 0, veri: v }, 'http://kotu.example')).status, 403);
   assert.equal((await put({ rev: 0, veri: { ...v, abonelikler: [{ id: 'x' }] } })).status, 400);
+  assert.equal((await put({ rev: 0, veri: { ...v, gruplar: v.gruplar.filter(g => g.id !== 'abone') } })).status, 400, 'grupsuz kalan işlem kaydedilmez');
   assert.equal((await put({ rev: 0, veri: v })).status, 200); assert.equal((await put({ rev: 0, veri: H.bosVeri() })).status, 409);
   assert.equal((await put({ rev: 1, veri: v })).status, 200);
   assert.equal((await fetch(U + '/..%2fserver.js')).status, 404);
   const oku = (ad, s, claudeIle = false) => fetch(U + '/api/oku', { method: 'POST', headers: { origin: U }, body: JSON.stringify({ dosyalar: [{ ad, b64: Buffer.from(s).toString('base64') }], claudeIle }) });
-  const r = await (await oku('a.csv', 'Tarih;Açıklama;Tutar\n03.11.2026;DIZI;10\n03.12.2026;DIZI;10\n')).json(); assert.equal(r.bulunan[0].ad, 'DIZI');
+  const r = await (await oku('a.csv', 'Tarih;Açıklama;Tutar\n03.11.2026;DIZI;10\n03.12.2026;DIZI;10\n')).json(); assert.deepEqual(r.sonuc[0].islemler.map(x => [x.ham, x.g]), [['DIZI', '?'], ['DIZI', '?']]);
   assert.match((await (await oku('a.pdf', '%PDF-1.7 /Encrypt', true)).json()).hata, /şifreli/); assert.match((await (await oku('a.pdf', '%PDF-1.7')).json()).hata, /yalnız Claude/);
   assert.match((await (await oku('a.pdf', '%PDF-1.7', true)).json()).hata, /Claude Code bulunamadı/);
   await kapat(p); fs.writeFileSync(path.join(veri, 'veri.json'), '{bozuk'); p = await ac();

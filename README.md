@@ -1,18 +1,21 @@
-# Abonelik Avcısı
+# Nereye Gitti
 
-Banka ekstreni ver, aboneliklerini bulsun. Her aboneliğin yılda ne kadar yer kapladığını haritada gör, kullanmadıklarını ayır.
+Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, aboneliklerini bulur.
 
 **Durum:** geliştiriliyor, henüz yayınlanmadı. Kurulum paketi yok.
 
 ## Çalıştır
-`Abonelik Avcisi.cmd` dosyasına çift tıkla (Windows, Node.js gerekir). Uygulama http://127.0.0.1:4190 adresinde açılır.
+`Nereye Gitti.cmd` dosyasına çift tıkla (Windows, Node.js gerekir). Uygulama http://127.0.0.1:4190 adresinde açılır.
 
 ## Verilerin
-- Listen bu klasördeki `veri` klasöründe durur; her gün bir yedeği alınır.
+- Harcamaların bu klasördeki `veri` klasöründe durur; değişiklik yaptığın günlerde bir yedeği alınır.
 - **PDF ekstre** olduğu gibi, içindeki bütün işlemlerle kendi Claude hesabına gönderilir.
-- **CSV ekstreden** yalnız tarih, açıklama ve tutar gönderilir; kart numarası ve IBAN silinir. İstersen hiç göndermeden de taranır.
-- Ekstre dosyası kaydedilmez. Sen "Gönder ve bul" demeden hiçbir şey gönderilmez.
+- **CSV ekstreden** yalnız açıklama ve tutar gönderilir; kart numarası ve IBAN silinir. İstersen hiç göndermeden, grupları kendin seçerek de kullanabilirsin.
+- Ekstre dosyası kaydedilmez. Sen "Gönder ve grupla" demeden hiçbir şey gönderilmez.
 - Yazı tipi şimdilik Google Fonts'tan yüklenir.
+
+## Doğruluk
+Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin başındaki ve sonundaki bakiyeyle karşılaştırılır; tutmazsa bir kez daha okunur, yine tutmazsa fark ekranda yazar.
 
 ## Geliştirme
 Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`.

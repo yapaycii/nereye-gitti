@@ -1,6 +1,6 @@
-// Ekstre okuma: CSV'yi ayrıştırır, Claude'un cevabını denetler, Claude yoksa tekrar eden ödemeleri kuralla bulur.
+// Ekstre okuma: CSV'yi ayrıştırır, Claude'un cevabını denetler, okunan toplamı ekstredekiyle karşılaştırır.
 'use strict';
-const { sade, anahtar, gunFarki, yazTarih } = require('./public/hesap.js');
+const { sade, anahtar, yazTarih } = require('./public/hesap.js');
 const hata = m => Object.assign(new Error(m), { kod: 422 });
 
 function tarihOku(s) {
@@ -42,33 +42,26 @@ function csvOku(b) {
   if (ia < 0) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
   let L = R.slice(bi + 1).map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), tutar: tutarOku(r[iu]) })).filter(x => x.tarih && x.ham && x.tutar);
   // shortcut: harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan hesapta yanlış olur.
-  const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.filter(x => (x.tutar < 0) === eksi).map(x => ({ ...x, tutar: Math.abs(x.tutar) }));
+  const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.map(x => ({ ...x, giren: (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
   if (!L.length) throw hata('Bu CSV\'de ödeme bulamadık.');
   return L;
 }
 
-// Son ekstre tarihinden 45 günden önce kesilmiş aylık ödeme zaten bitmiştir.
-const suruyor = (donem, son, ekstreSonu) => donem !== 'ay' || !ekstreSonu || gunFarki(son, ekstreSonu) <= 45;
+/* İşlem: { tarih, ham, tutar, g, ab? }. g: grup kimliği, '?' sorulacak, '-' harcama değil. İade eksi tutarla gelir. ab: { ad, donem } abonelikse. */
+const abone = x => { const ad = String(x?.abonelik ?? '').trim().slice(0, 60); return ad ? { ad, donem: x.donem === 'yıl' ? 'yıl' : 'ay' } : undefined; };
+const karar = (x, gruplar) => x?.grup === 'sayma' ? '-' : x?.emin === true && gruplar.some(g => g.id === x.grup) ? x.grup : '?';
+// Gelir hiç alınmaz; giren para yalnız bir harcamanın iadesiyse gruba eksi yazılır.
+const islem = (r, x, gruplar) => { const g = karar(x, gruplar), ab = abone(x); if (r.giren && (g === '-' || g === '?')) return []; return [{ tarih: r.tarih, ham: r.ham, tutar: r.giren ? -r.tutar : r.tutar, g, ...(ab && !r.giren ? { ab } : {}) }]; };
 
-function temizle(s, satir) {
-  const bitis = satir ? satir.reduce((q, x) => x.tarih > q ? x.tarih : q, '') : tarihOku(s?.sonIslem);
-  // CSV'de Claude'un verdiği her ödeme dosyada gerçekten var mı diye bakılır.
-  const varMi = satir && new Set(satir.map(x => `${x.tarih}|${x.tutar.toFixed(2)}`));
-  return (Array.isArray(s?.abonelikler) ? s.abonelikler : []).slice(0, 100).flatMap(a => {
-    const ad = String(a.ad ?? '').trim().slice(0, 60), ham = String(a.ham ?? '').trim().slice(0, 120), donem = a.donem === 'yıl' ? 'yıl' : 'ay';
-    const odemeler = (Array.isArray(a.odemeler) ? a.odemeler : []).map(o => ({ tarih: tarihOku(o?.tarih), tutar: Math.round(Number(o?.tutar) * 100) / 100 })).filter(o => o.tarih && o.tutar > 0 && (!varMi || varMi.has(`${o.tarih}|${o.tutar.toFixed(2)}`))).sort((x, y) => x.tarih < y.tarih ? -1 : 1);
-    return ad && odemeler.length && suruyor(donem, odemeler.at(-1).tarih, bitis) ? [{ ad, ham: ham || ad, emin: a.emin === true, donem, odemeler }] : [];
-  });
+const kurus = n => Math.round(Number(n) * 100);
+function pdfTemizle(s, gruplar) {
+  const L = (Array.isArray(s?.islemler) ? s.islemler : []).slice(0, 3000).map(x => ({ x, r: { tarih: tarihOku(x?.tarih), ham: maskele(String(x?.aciklama ?? '')).replace(/\s+/g, ' ').trim().slice(0, 120), tutar: kurus(x?.tutar) / 100, giren: x?.giren === true } })), D = L.filter(({ r }) => r.tarih && r.ham && r.tutar > 0);
+  // Baştaki bakiye ile işlemlerin toplamı sondaki bakiyeyi vermeli; vermiyorsa okuma eksik ya da yanlıştır.
+  const say = v => typeof v === 'number' && Number.isFinite(v), var_ = say(s?.ilkBakiye) && say(s?.sonBakiye), yon = s?.tur === 'kart' ? 1 : -1;
+  const fark = var_ ? Math.abs(kurus(s.ilkBakiye) + yon * D.reduce((t, { r }) => t + (r.giren ? -1 : 1) * kurus(r.tutar), 0) - kurus(s.sonBakiye)) / 100 : 0;
+  return { islemler: D.flatMap(({ x, r }) => islem(r, x, gruplar)), okunan: D.length, durum: !var_ ? 'yok' : fark || D.length < L.length ? 'fark' : 'tam', fark };
 }
-
-const DEGIL = /TAKSIT|KIRA|HAVALE|\bEFT\b|\bFAST\b|\bATM\b|KREDI|ELEKTRIK|DOGALGAZ|\bSU\b|MAAS|FAIZ|VERGI/;
-function kural(L) {
-  const G = new Map(), bitis = L.reduce((q, x) => x.tarih > q ? x.tarih : q, '');
-  for (const x of L) if (!DEGIL.test(sade(x.ham))) { const k = anahtar(x.ham); if (k) G.set(k, [...(G.get(k) || []), x]); }
-  return [...G.values()].flatMap(g => {
-    g.sort((x, y) => x.tarih < y.tarih ? -1 : 1); const T = g.map(x => x.tutar);
-    const aylik = g.length > 1 && g.every((x, i) => !i || (n => n >= 25 && n <= 36)(gunFarki(g[i - 1].tarih, x.tarih))) && Math.max(...T) <= Math.min(...T) * 1.5;
-    return aylik && suruyor('ay', g.at(-1).tarih, bitis) ? [{ ad: g[0].ham.slice(0, 60), ham: g[0].ham, emin: false, donem: 'ay', odemeler: g.map(({ tarih, tutar }) => ({ tarih, tutar })) }] : [];
-  });
-}
-module.exports = { tarihOku, tutarOku, csvOku, maskele, temizle, kural, hata };
+// CSV'de tutarlar dosyadan gelir; Claude'a her açıklama bir kez, numarasıyla sorulur.
+function csvGrupla(L) { const G = new Map(); for (const r of L) { const k = (r.giren ? '+' : '') + (anahtar(r.ham) || r.ham); G.set(k, [...(G.get(k) || []), r]); } return [...G.values()]; }
+function csvTemizle(s, G, gruplar) { const C = new Map((Array.isArray(s?.kararlar) ? s.kararlar : []).map(x => [x?.no, x])); return G.flatMap((g, i) => g.flatMap(r => islem(r, C.get(i + 1), gruplar))); }
+module.exports = { tarihOku, tutarOku, csvOku, maskele, pdfTemizle, csvGrupla, csvTemizle, hata };
