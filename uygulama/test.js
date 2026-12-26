@@ -87,7 +87,7 @@ test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki
   const ekle = async (ad, tutar) => { dinle.submit[0]({ preventDefault: bos, target: { id: 'islemForm', dataset: { id: '' }, alan: { tur: 'gelir', ad, tutar, tarih, g: 'ev' } } }); await bek(); };
   for (const [i, ad] of ['Maaş', 'Ek iş', 'Maaş'].entries()) {
     await ekle(ad, '500'); const v = giden.at(-1).veri; assert.equal(v.islemler.length, i + 1); assert.equal(H.gelir(v, '2026-12'), 500 * (i + 1)); assert.equal(new Set(v.islemler.map(x => x.id)).size, i + 1);
-    const h = E.ana.innerHTML, d = h.indexOf('data-yeniislem'); assert.ok(d > 0 && d < h.indexOf('id="cizim"'), 'ekleme düğmesi grafiğin üstünde durur');
+    const h = E.ana.innerHTML, d = h.indexOf('data-yeniislem'); assert.ok(d > 0 && d < h.indexOf('data-islem='), 'ekleme düğmesi Son işlemler başlığında durur');
   }
   const v = giden.at(-1).veri, g = ham => is(tarih, ham, -500, '+'), say = (v, ...L) => { const r = H.aktar(v, [L.map(g)], kimlik).veri; assert.equal(H.gelir(H.aktar(r, [L.map(g)], kimlik).veri, '2026-12'), H.gelir(r, '2026-12'), 'aynı ekstre ikinci kez'); return H.gelir(r, '2026-12'); };
   assert.equal(say(v, 'HAVALE A'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B', 'HAVALE C'), 2000);

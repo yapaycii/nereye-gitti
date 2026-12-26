@@ -2,8 +2,8 @@
 // Dilim: { ad, t, s: durum sınıfı, renk, sinir?, z?: etiket, veri: data-* özniteliği, soz }. Renk varlığa bağlıdır, sıralama değişince değişmez.
 'use strict';
 const Grafik = (() => {
-  // Yan yana renkler renk körlüğü için denendi; dokuzuncu ve sonrası gri kalır, adları zaten yanında yazar.
-  const RENK = ['#38c6bd', '#ff7b61', '#6a4ce2', '#dfa600', '#ee7fac', '#2f7d32', '#5b9bf0', '#b03a6e'], renk = i => RENK[i] || '#8b8981';
+  // Mavi (#5b9bf0) burada yok, Kalan'a ayrıldı. Yan yana renkler renk körlüğü için denendi; dokuzuncu ve sonrası gri kalır, adları zaten yanında yazar.
+  const RENK = ['#38c6bd', '#ff7b61', '#6a4ce2', '#dfa600', '#ee7fac', '#2f7d32', '#5c3a1e', '#b03a6e'], renk = i => RENK[i] || '#8b8981';
   const yuz = (a, b) => b ? a / b * 100 : 0, sirala = L => [...L].sort((a, b) => b.t - a.t);
   const ozn = (x, yazi) => `${x.veri} data-ipucu="${yazi(x)}" aria-label="${yazi(x)}"`;
 
