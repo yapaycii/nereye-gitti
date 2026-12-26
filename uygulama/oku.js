@@ -1,7 +1,9 @@
 // Ekstre okuma: CSV'yi ayrıştırır, Claude'un cevabını denetler, okunan toplamı ekstredekiyle karşılaştırır.
 'use strict';
 const { sade, anahtar, yazTarih } = require('./public/hesap.js');
-const hata = m => Object.assign(new Error(m), { kod: 422 });
+const { cevir } = require('./public/dil.js');
+// p: metindeki {0}, {1} yerlerine girecekler; çeviri cevap verilirken yapılır.
+const hata = (m, ...p) => Object.assign(new Error(cevir('tr', m, ...p)), { kod: 422, m, p });
 
 function tarihOku(s) {
   s = String(s ?? '').trim(); let m, y, a, g;
@@ -11,7 +13,7 @@ function tarihOku(s) {
 }
 // 1.234,56 ve 1,234.56 ve 150,00- biçimleri
 function tutarOku(s) {
-  let t = String(s ?? '').replace(/TRY|TL|₺|\s/gi, ''); const eksi = /^[-−(]|-$/.test(t); t = t.replace(/[-−+()]/g, '');
+  let t = String(s ?? '').replace(/TRY|TL|EUR|USD|GBP|CHF|AZN|[₺€$£₼]|\s/gi, ''); const eksi = /^[-−(]|-$/.test(t); t = t.replace(/[-−+()]/g, '');
   if (!/^\d[\d.,]*$/.test(t)) return NaN;
   const v = t.lastIndexOf(','), n = t.lastIndexOf('.'), ond = v > n ? (n < 0 && /^\d{1,3}(,\d{3}){2,}$/.test(t) ? -1 : v) : (v < 0 && /^\d{1,3}(\.\d{3})+$/.test(t) ? -1 : n);
   const say = ond < 0 ? t.replace(/[.,]/g, '') : t.slice(0, ond).replace(/[.,]/g, '') + '.' + t.slice(ond + 1);

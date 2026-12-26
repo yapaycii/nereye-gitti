@@ -80,6 +80,21 @@ test('elle eklenen: ekstrede çıkınca tek sayılır, ay karşılaştırmasın�
 test('harita: çok küçük paylar da okunur boyda kalır, taşmaz', () => {
   for (const [W, Y] of [[1136, 400], [339, 520]]) { const B = H.bol([15903372, 201112, 200000, 14400, 5000, 2560], W, Y, x => x); assert.ok(B.every(b => b.x + b.w < W + .01 && b.y + b.h < Y + .01 && b.w > 60 && b.h > 45), JSON.stringify(B)); }
 });
+test('dil: ekrandaki ve sunucudaki her metnin İngilizcesi var', () => {
+  const { cevir, EN } = require('./public/dil.js'), oku = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), app = oku('public/app.js'), eksik = new Set();
+  const tara = (metin, re) => { for (const m of metin.matchAll(re)) { const k = (m[1] ?? m[2]).replace(/\\(.)/g, '$1'); if (!Object.hasOwn(EN, k)) eksik.add(k); } };
+  tara(app, /\b_\((?:'((?:\\.|[^'\\])+)'|"([^"]+)")/g); tara(app, /\b_\([^'"()]*(?:\(\))?[^'"()]*\? '((?:\\.|[^'\\])+)'/g); tara(app, /\b_\([^()]*(?:\(\))?[^()]*\? '[^']+' : '((?:\\.|[^'\\])+)'/g);
+  const sunucu = oku('server.js') + oku('oku.js'); tara(sunucu, /\b(?:hata|c)\('((?:\\.|[^'\\])+)'/g); tara(sunucu, /hata: '((?:\\.|[^'\\])+)'/g); for (const g of GR) if (!EN[g.ad]) eksik.add(g.ad);
+  assert.deepEqual([...eksik], []); assert.equal(cevir('en', '{0} gün', 1), '1 day'); assert.equal(cevir('tr', '{0} gün', 1), '1 gün'); assert.equal(cevir('en', 'toString'), 'toString');
+});
+test('tek gün toplamı ve önümüzdeki ayların abonelik ödemeleri', () => {
+  const v = kur(is('2026-12-01', 'A', 10), is('2026-12-10', 'B', 20), is('2026-12-10', 'MAAS', -500, '+')); assert.equal(H.toplam(v, '2026-12-10'), 20); assert.equal(H.gelir(v, '2026-12-10'), 500); assert.equal(H.toplam(v, '2026-12'), 30);
+  const o = H.odemeAylari([{ donem: 'ay', tutar: 10, son: '2026-12-05' }, { donem: 'yıl', tutar: 300, son: '2026-03-01' }], 5, '2026-12-26'); assert.deepEqual(o.map(x => [x.ay, x.t]), [['2026-12', 0], ['2027-01', 10], ['2027-02', 10], ['2027-03', 310], ['2027-04', 10]]);
+});
+test('grafik: sınır çizgisi, eksen, akış toplamı', () => {
+  const G = require('./public/grafik.js'); assert.match(G.olcu(150, 100, 200, 'asti'), /width:50%.*asti" style="width:25%.*left:50%/); assert.doesNotMatch(G.olcu(50, 0, 100, 'yok'), /<u/); assert.deepEqual([7, 12, 2400, 60000].map(G.yuvarla), [8, 15, 2500, 60000]);
+  globalThis.Hesap = H; const A = { tl: String, yazi: x => x.ad }, L = [{ ad: 'a', t: 70, renk: '#1' }, { ad: 'b', t: 50, renk: '#2' }], h = G.akis([{ ad: 'g', t: 100, renk: '#3' }, { ad: 'f', t: 20, renk: '#4' }], L, 800, A); assert.equal(h.match(/<path/g).length, 3); assert.doesNotMatch(h + G.pasta([L[0]], { ...A, orta: ['', ''] }), /NaN/);
+});
 test('ilk sürümün verisi açılır', () => {
   const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });
   assert.deepEqual([v.abonelikler.length, v.gruplar.length, v.islemler.length, v.degil[0], 'sorulacak' in v], [2, 8, 0, 'X', false]);

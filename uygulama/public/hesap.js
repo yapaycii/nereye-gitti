@@ -17,16 +17,19 @@
   // Aynı üye iş yerini sonraki ekstrede tanımak için: uzun işlem numaraları ve işaretler atılır.
   const anahtar = s => sade(s).replace(/\d{5,}/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
   const GRUPLAR = [['ev', 'Ev'], ['market', 'Market'], ['yeme', 'Yeme içme'], ['ulasim', 'Ulaşım'], ['abone', 'Abonelikler'], ['giyim', 'Giyim'], ['saglik', 'Sağlık'], ['diger', 'Diğer']];
-  const bosVeri = () => ({ gruplar: GRUPLAR.map(([id, ad]) => ({ id, ad, sinir: 0, say: true })), islemler: [], kurallar: {}, abonelikler: [], degil: [], biten: [] });
+  // para yalnız gösterimi değiştirir, tutar çevrilmez. gorunum: her sayfada son seçilen grafik.
+  const AYAR = { dil: 'tr', para: 'TRY', kurus: false, bildirim: true, gorunum: {} };
+  const bosVeri = () => ({ ayar: { ...AYAR, gorunum: {} }, gruplar: GRUPLAR.map(([id, ad]) => ({ id, ad, sinir: 0, say: true })), islemler: [], kurallar: {}, abonelikler: [], degil: [], biten: [] });
   // İlk sürümün yalnız abonelik tutan verisi de açılır.
-  const tamamla = v => { const { sorulacak = [], ...k } = v; return { ...bosVeri(), ...k, abonelikler: [...(k.abonelikler || []), ...sorulacak] }; };
+  const tamamla = v => { const { sorulacak = [], ...k } = v; return { ...bosVeri(), ...k, ayar: { ...AYAR, ...k.ayar, gorunum: { ...k.ayar?.gorunum } }, abonelikler: [...(k.abonelikler || []), ...sorulacak] }; };
 
   /* ---------- işlemler ve gruplar ----------
      tutar: cepten çıkan para artı, giren eksi. g: grup kimliği, '+' gelir, '-' sayılmaz, '?' sorulacak. elle: kullanıcının kendi eklediği. */
   const kurus = l => Math.round(l.reduce((t, x) => t + x.tutar, 0) * 100) / 100;
   const ayi = x => x.tarih.slice(0, 7);
   const aylar = v => [...new Set(v.islemler.map(ayi))].sort();
-  const grupToplam = (v, g, ay, gun = 31) => kurus(v.islemler.filter(x => x.g === g && ayi(x) === ay && +x.tarih.slice(8) <= gun));
+  // ay: 'YYYY-AA' ya da tek gün için 'YYYY-AA-GG'
+  const grupToplam = (v, g, ay, gun = 31) => kurus(v.islemler.filter(x => x.g === g && x.tarih.startsWith(ay) && +x.tarih.slice(8) <= gun));
   const toplam = (v, ay, gun) => Math.round(v.gruplar.filter(g => g.say).reduce((t, g) => t + grupToplam(v, g.id, ay, gun), 0) * 100) / 100;
   const gelir = (v, ay) => -grupToplam(v, '+', ay) || 0;
   // Takvim için: günün toplama katılan harcaması ve geliri.
@@ -88,6 +91,10 @@
     }
   }
 
+  // Önümüzdeki n ayda aboneliklere gidecek para; yıllık olan yalnız kendi ayında sayılır.
+  function odemeAylari(l, n = 12, gun = bugun()) {
+    return Array.from({ length: n }, (_, i) => { const ay = ayEkle(gun.slice(0, 7) + '-01', i).slice(0, 7); return { ay, t: l.reduce((t, a) => { const s = sonraki(a, gun).slice(0, 7); return t + (a.donem === 'ay' ? (s <= ay ? a.tutar : 0) : s === ay || ayEkle(s + '-01', 12).slice(0, 7) === ay ? a.tutar : 0); }, 0) }; });
+  }
   // Bugün haber verilecekler. Kalsın denen aylıklar susar; yıllık ödeme bir hafta önceden hep söylenir.
   function hatirlat(abonelikler, haberli, gun = bugun()) {
     return abonelikler.flatMap(a => {
@@ -113,6 +120,6 @@
     }
     return cik;
   }
-  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, tamamla, aylar, ayi, grupToplam, toplam, gelir, gunler, kuralAnahtari, onceki, grupla, grupBirlestir, grupAc, aktar, hatirlat, bol };
+  const H = { yazTarih, okuTarih, bugun, gunFarki, ayEkle, sonraki, yillik, topla, zamYuzde, sade, anahtar, bosVeri, tamamla, aylar, ayi, grupToplam, toplam, gelir, gunler, kuralAnahtari, onceki, grupla, grupBirlestir, grupAc, aktar, odemeAylari, hatirlat, bol };
   if (typeof module !== 'undefined') module.exports = H; else kok.Hesap = H;
 })(globalThis);

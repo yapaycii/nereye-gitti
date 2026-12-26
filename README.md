@@ -1,6 +1,6 @@
 # Nereye Gitti
 
-Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, gelirini ve aboneliklerini bulur. Harcama, gelir ve aboneliği elle de ekleyebilir, takvimden tek bir güne bakabilirsin.
+Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını gruplara ayırır, aylık sınır koymanı sağlar, gelirini ve aboneliklerini bulur. Harcama, gelir ve aboneliği elle de ekleyebilir, tek bir güne ya da aya bakabilir, dağılımı beş ayrı grafikle görebilirsin. Dil (Türkçe, İngilizce) ve para birimi ayarlardan değişir; tutarlar kurla çevrilmez.
 
 **Durum:** geliştiriliyor, henüz yayınlanmadı. Kurulum paketi yok.
 
