@@ -40,11 +40,13 @@ function csvOku(b) {
   const bi = R.findIndex(r => r.some(h => T.test(sade(h))) && r.some(h => U.test(sade(h)) && !T.test(sade(h))));
   if (bi < 0) throw hata('Bu CSV\'nin sütunlarını tanıyamadık. Tarih, açıklama ve tutar başlıkları olmalı.');
   const B = R[bi].map(sade), bul = (...d) => { for (const x of d) { const i = B.findIndex(h => x.test(h)); if (i >= 0) return i; } return -1; };
-  const it = bul(/TARIH|DATE/), borc = bul(/^BORC/), iu = borc >= 0 ? borc : bul(/TUTAR|AMOUNT/, /BORC/), ia = bul(/ACIKLAMA|DESCRIPTION/, /ISYERI|IS YERI/, /ISLEM(?!.*(TARIH|TUTAR))/);
+  const it = bul(/TARIH|DATE/), borc = bul(/^BORC(?!.*ALACAK)/), alacak = borc < 0 ? -1 : bul(/^ALACAK/), ba = bul(/^BORC.*ALACAK|^B ?\/ ?A$/), iu = borc >= 0 ? borc : bul(/TUTAR|AMOUNT/, /BORC(?!.*ALACAK)/), ia = bul(/ACIKLAMA|DESCRIPTION/, /ISYERI|IS YERI/, /ISLEM(?!.*(TARIH|TUTAR))/);
   if (ia < 0) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
-  let L = R.slice(bi + 1).map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), tutar: tutarOku(r[iu]) })).filter(x => x.tarih && x.ham && x.tutar);
-  // shortcut: harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan hesapta yanlış olur.
-  const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.map(x => ({ ...x, giren: (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
+  // Bankanın yazdığı yön varsa o geçerlidir: ayrı Borç ve Alacak sütunları ya da B/A işareti.
+  const tutarYon = r => { const t = tutarOku(r[iu]); if (alacak >= 0) return { giren: !t, tutar: Math.abs(t || tutarOku(r[alacak])) }; return ba >= 0 && ba !== iu ? { giren: /^A/.test(sade(r[ba])), tutar: Math.abs(t) } : { tutar: t }; };
+  let L = R.slice(bi + 1).map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
+  // shortcut: yön yazmıyorsa harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan hesapta yanlış olur.
+  const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
   if (!L.length) throw hata('Bu CSV\'de ödeme bulamadık.');
   return L;
 }

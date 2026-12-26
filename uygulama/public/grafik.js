@@ -1,9 +1,9 @@
 // Beş görünüm: harita, pasta, çubuk, aylar, akış. Hepsi HTML metni döndürür; genişliği app.js verir.
-// Dilim: { ad, t, s: durum sınıfı, renk, sinir?, z?: etiket, veri: data-* özniteliği, soz }. Renk varlığa bağlıdır, sıralama değişince değişmez.
+// Dilim: { ad, t, s: durum sınıfı, renk, sinir?, z?: etiket, veri: data-* özniteliği, soz }. Renk varlığa bağlıdır, sıralama değişince değişmez; yalnız sınırını aşan grup kırmızıya döner.
 'use strict';
 const Grafik = (() => {
-  // Mavi (#5b9bf0) burada yok, Kalan'a ayrıldı. Yan yana renkler renk körlüğü için denendi; dokuzuncu ve sonrası gri kalır, adları zaten yanında yazar.
-  const RENK = ['#38c6bd', '#ff7b61', '#6a4ce2', '#dfa600', '#ee7fac', '#2f7d32', '#5c3a1e', '#b03a6e'], renk = i => RENK[i] || '#8b8981';
+  // Mavi (#5b9bf0) Kalan'a, kırmızı (#ff7b61) sınırı aşan gruba ayrıldı; burada yoklar. Yan yana renkler renk körlüğü için denendi; dokuzuncu ve sonrası gri kalır, adları zaten yanında yazar.
+  const RENK = ['#38c6bd', '#1f3a93', '#6a4ce2', '#dfa600', '#ee7fac', '#2f7d32', '#5c3a1e', '#b03a6e'], renk = i => RENK[i] || '#8b8981';
   const yuz = (a, b) => b ? a / b * 100 : 0, sirala = L => [...L].sort((a, b) => b.t - a.t);
   const ozn = (x, yazi) => `${x.veri} data-ipucu="${yazi(x)}" aria-label="${yazi(x)}"`;
 
@@ -23,10 +23,9 @@ const Grafik = (() => {
       <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="soft">${yuzde(Math.round(yuz(x.t, top)) || '&lt;1')}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
   }
 
-  // Sınır kesik çizgiyle durur; aşan kısım ayrı renktedir. en: çubuğun tamamının karşılığı.
+  // Sınır kesik çizgiyle durur; sınırı aşan çubuğun tamamı kırmızıdır. en: çubuğun tamamının karşılığı.
   function olcu(t, sinir, en, s) {
-    const ic = sinir ? Math.min(t, sinir) : t;
-    return `<span class="olcu ${sinir && t > sinir ? 'icinde' : s}" aria-hidden="true"><i style="width:${Math.max(0, yuz(ic, en))}%"></i>${sinir && t > sinir ? `<i class="asti" style="width:${yuz(t - sinir, en)}%"></i>` : ''}${sinir && sinir <= en ? `<u style="left:${yuz(sinir, en)}%"></u>` : ''}</span>`;
+    return `<span class="olcu ${s}" aria-hidden="true"><i style="width:${Math.max(0, yuz(t, en))}%"></i>${sinir && sinir <= en ? `<u style="left:${yuz(sinir, en)}%"></u>` : ''}</span>`;
   }
   function cubuk(L, { tl, yazi }) {
     const S = sirala(L), en = Math.max(...S.map(x => Math.max(x.t, Math.min(x.sinir || 0, x.t * 4))));

@@ -22,6 +22,11 @@ test('CSV: kodlama, gelir, kart ve IBAN', () => {
   for (const b of [Buffer.from(m), w]) assert.deepEqual(O.csvOku(b).map(x => [x.tarih, x.ham, x.tutar, x.giren]), [['2026-11-03', 'ŞOK; MARKET', 120.5, false], ['2026-11-04', '[gizli] DIZI', 50, false], ['2026-11-05', '[gizli] X', 10, false], ['2026-11-15', 'MAAŞ', 60000, true]]);
   assert.throws(() => O.csvOku(Buffer.from('a;b\n1;2')), /sütunlarını/);
 });
+test('CSV: yönü banka yazıyorsa gelir kaybolmaz', () => {
+  const y = s => O.csvOku(Buffer.from(s)).map(x => [x.tutar, x.giren]);
+  assert.deepEqual(y('Tarih;Açıklama;Borç;Alacak;Bakiye\n01.12.2026;MIGROS;100,00;;900\n02.12.2026;MAAS;;5.000,00;5900\n03.12.2026;IADE;0,00;20,00;5920'), [[100, false], [5000, true], [20, true]]);
+  assert.deepEqual(y('Tarih;Açıklama;Tutar;Borç/Alacak\n01.12.2026;MIGROS;100,00;B\n02.12.2026;MAAS;5.000,00;A\n03.12.2026;KIRA GELIRI;10,00;A'), [[100, false], [5000, true], [10, true]]);
+});
 test('PDF cevabı: toplam kontrolü, gelir, iade, tanınmayan', () => {
   const i = (aciklama, tutar, grup, x = {}) => ({ tarih: '2026-12-03', aciklama, tutar, giren: false, grup, emin: true, ...x });
   const c = { tur: 'hesap', ilkBakiye: 1000, sonBakiye: 1759.7, islemler: [i('MARKET', 200.1, 'market'), i('IADE', 10, 'market', { giren: true }), i('MAAS', 1000, 'gelir', { giren: true }), i('KART BORCU', 50, 'sayma'), i('NE BU', .2, 'market', { emin: false })] };
@@ -108,7 +113,7 @@ test('tek gün toplamı ve önümüzdeki ayların abonelik ödemeleri', () => {
   const o = H.odemeAylari([{ donem: 'ay', tutar: 10, son: '2026-12-05' }, { donem: 'yıl', tutar: 300, son: '2026-03-01' }], 5, '2026-12-26'); assert.deepEqual(o.map(x => [x.ay, x.t]), [['2026-12', 0], ['2027-01', 10], ['2027-02', 10], ['2027-03', 310], ['2027-04', 10]]);
 });
 test('grafik: sınır çizgisi, eksen, akış toplamı', () => {
-  const G = require('./public/grafik.js'); assert.match(G.olcu(150, 100, 200, 'asti'), /width:50%.*asti" style="width:25%.*left:50%/); assert.doesNotMatch(G.olcu(50, 0, 100, 'yok'), /<u/); assert.deepEqual([7, 12, 2400, 60000].map(G.yuvarla), [8, 15, 2500, 60000]);
+  const G = require('./public/grafik.js'); assert.match(G.olcu(150, 100, 200, 'asti'), /olcu asti.*width:75%.*left:50%/); assert.doesNotMatch(G.olcu(50, 0, 100, 'yok'), /<u/); assert.deepEqual([7, 12, 2400, 60000].map(G.yuvarla), [8, 15, 2500, 60000]);
   globalThis.Hesap = H; const A = { tl: String, yazi: x => x.ad }, L = [{ ad: 'a', t: 70, renk: '#1' }, { ad: 'b', t: 50, renk: '#2' }], h = G.akis([{ ad: 'g', t: 100, renk: '#3' }, { ad: 'f', t: 20, renk: '#4' }], L, 800, A); assert.equal(h.match(/<path/g).length, 3); assert.doesNotMatch(h + G.pasta([L[0]], { ...A, orta: ['', ''] }), /NaN/);
   // Küçük dilim seçilebilir boyda kalır, yazan yüzde gerçek orandır; çubukların ölçeğini en büyük harcama belirler.
   const p = G.pasta([{ ad: 'a', t: 997, renk: '#1' }, { ad: 'b', t: 3, renk: '#2' }], { ...A, orta: ['', ''] }), [, x, y] = p.match(/fill="#2" d="M(\S+) (\S+)A/); assert.ok(Math.hypot(+x, +y + 100) > 20); assert.match(p, /&lt;1/);
