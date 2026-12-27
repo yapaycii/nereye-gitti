@@ -8,7 +8,7 @@ Kullanıcı banka ya da kart ekstresini verir; uygulama harcamaları gruplara ay
 ## Kurallar
 - Başlamadan önce ne yapacağını birkaç maddede söyle, onay al. Bir şey kurmadan önce sor.
 - Şifre isteme, şifre yazma. Yönetici şifresi ya da giriş gerekiyorsa o adımı kullanıcı yapar.
-- Bu klasörün dışında yalnız açılışta başlatma kaydı ve masaüstü kısayolu yap, onları da kullanıcı isterse.
+- Bu klasörün dışında yalnız açılışta başlatma kaydı ve masaüstü kısayolu yap, onları da kullanıcı isterse. (Uygulama Edge'e kurulursa açılışta başlatmayı kendisi ekler; simgesi ancak uygulama çalışıyorsa açılır.)
 - Koda ve `veri/` klasörüne dokunma. Kullanıcının ekstresini ya da harcamalarını sohbette isteme, `veri/` içindekileri okuma.
 
 ## 1. Kontrol et

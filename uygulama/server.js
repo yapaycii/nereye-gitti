@@ -160,6 +160,17 @@ async function kisayolKur() {
     .on('error', red).on('exit', k => k ? red(hata('Kurulamadı. Yeniden dene.')) : tamam()));
 }
 
+// Edge'e kurulan uygulamanın simgesi yalnız pencere açar, sunucuyu başlatmaz; bu yüzden sunucu bilgisayarla birlikte başlatılır.
+async function acilisEkle() {
+  if (!WIN || PORT !== 4190 || process.argv.includes('--sessiz')) return;
+  await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'acilista-baslat.ps1')], { stdio: 'ignore', windowsHide: true })
+    .on('error', red).on('exit', k => k ? red(hata('Açılışta başlatma eklenemedi.')) : tamam()));
+  fs.mkdirSync(VERI, { recursive: true }); fs.writeFileSync(ACILIS, '');
+}
+// Önceden Edge'e kurmuş olanlar için bir kez eklenir; kullanıcı sonradan kaldırırsa geri gelmez.
+const ACILIS = path.join(VERI, 'acilis-eklendi');
+const acilisTamamla = () => { if (!fs.existsSync(ACILIS) && edgeUygulama()) acilisEkle().catch(e => console.error('açılış:', e.message)); };
+
 /* ---------- HTTP ---------- */
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
@@ -181,6 +192,7 @@ const sunucu = http.createServer(async (req, res) => {
       case 'GET /api/guncelleme': return json(await guncellemeBak());
       case 'POST /api/guncelle': await guncellemeKur(); return json({ tamam: true });
       case 'POST /api/kur': await kisayolKur(); return json({ tamam: true });
+      case 'POST /api/acilis': await acilisEkle(); return json({ tamam: true });
       case 'PUT /api/veri': {
         const g = await J(20e6), e = veriOku();
         if (g?.rev !== e.rev) return json({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', ...e }, 409);
@@ -246,4 +258,4 @@ sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
   http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
 });
-sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); tik(); setInterval(tik, 10 * 60e3); });
+sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); acilisTamamla(); tik(); setInterval(tik, 10 * 60e3); });

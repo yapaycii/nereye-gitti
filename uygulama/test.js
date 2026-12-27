@@ -171,7 +171,7 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const Y = async () => (await fetch(U + '/api/yedekler')).json(), [y0] = await Y(); assert.deepEqual([y0.ad, y0.abone], [H.bugun(), 1]);
   const eski = (await (await fetch(U + '/api/yedek?ad=' + y0.ad)).json()).veri; assert.equal((await put({ rev: 2, veri: H.bosVeri() })).status, 200); assert.equal((await put({ rev: 3, veri: eski, donus: true })).status, 200);
   assert.deepEqual([(await al()).veri.abonelikler.length, (await Y()).map(y => y.abone).sort()], [1, [0, 1]]); assert.equal((await fetch(U + '/api/yedek?ad=../veri')).status, 404);
-  for (const y of ['kapat', 'temizle', 'guncelle', 'kur']) assert.equal((await fetch(`${U}/api/${y}`, { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
+  for (const y of ['kapat', 'temizle', 'guncelle', 'kur', 'acilis']) assert.equal((await fetch(`${U}/api/${y}`, { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
   assert.equal((await put({ rev: 4, veri: { ...v, ekstreler: [] } })).status, 400, 'listede olmayan ekstreye bağlı işlem kaydedilmez');
   assert.match((await fetch(U + '/uygulama.webmanifest')).headers.get('content-type'), /manifest/);
   const bitti = new Promise(r => { p.removeAllListeners('exit'); p.once('exit', r); }); assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: U } })).status, 200); await bitti; fs.readdirSync(path.join(veri, 'yedek')).filter(f => f.length > 15).forEach(f => fs.unlinkSync(path.join(veri, 'yedek', f)));

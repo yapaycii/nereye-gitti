@@ -1,10 +1,16 @@
 # Windows acilisinda uygulamayi pencere acmadan baslatan kisayolu ekler. Kaldirmak icin: -Kaldir
 param([switch]$Kaldir)
 $ErrorActionPreference = 'Stop'
-$yol = Join-Path ([Environment]::GetFolderPath('Startup')) 'Nereye Gitti.lnk'
+# Ad, Edge'in kendi acilis kisayolundan (Nereye Gitti.lnk) farkli olmali; ayni olunca Edge bunun ustune yaziyordu.
+$acilis = [Environment]::GetFolderPath('Startup')
+$yol = Join-Path $acilis 'Nereye Gitti sunucu.lnk'
+$kabuk = New-Object -ComObject WScript.Shell
+# 1.1.0 ve oncesinin kisayolu eski addaydi; Edge'inki ise dokunulmaz.
+$eski = Join-Path $acilis 'Nereye Gitti.lnk'
+if ((Test-Path -LiteralPath $eski) -and $kabuk.CreateShortcut($eski).Arguments -like '*server.js*') { Remove-Item -LiteralPath $eski }
 if ($Kaldir) { if (Test-Path -LiteralPath $yol) { Remove-Item -LiteralPath $yol }; 'KALDIRILDI'; return }
 $node = (Get-Command node).Source
-$k = (New-Object -ComObject WScript.Shell).CreateShortcut($yol)
+$k = $kabuk.CreateShortcut($yol)
 $k.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $k.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Start-Process -FilePath '$node' -ArgumentList 'server.js' -WorkingDirectory '$PSScriptRoot' -WindowStyle Hidden`""
 $k.WorkingDirectory = $PSScriptRoot

@@ -446,7 +446,7 @@ for (const olay of ['pointerover', 'focusin']) document.addEventListener(olay, e
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; $('teklif').hidden = true; for (const b of document.querySelectorAll('.bilgi')) b.classList.add('kapali'); });
 
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; });
-addEventListener('appinstalled', () => { kurulum = null; kurulu = true; $('teklif').hidden = true; });
+addEventListener('appinstalled', () => { kurulum = null; kurulu = true; $('teklif').hidden = true; if (kurulabilir) sunucudan('/api/acilis', { method: 'POST' }).then(() => haber(_('Kuruldu. Simgesi hep açılsın diye bilgisayarla birlikte arka planda başlayacak.'))).catch(e => haber(e.message)); });
 fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; kurulabilir = !!o.kurulabilir; surum = o.surum || ''; git('ozet', false); })
   // Açılışta sessizce bakılır; yeni sürüm varsa dişlide nokta çıkar.
   .then(() => sunucudan('/api/guncelleme').then(r => { yeniSurum = r.yeni; if (yeniSurum) document.querySelector('[data-ayarlar]')?.setAttribute('data-yeni', ''); }).catch(() => { }))

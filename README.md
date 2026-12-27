@@ -34,6 +34,10 @@ Uygulama açılırken GitHub'dan yalnız son sürüm numarasına bakar; harcamal
 
 Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`).
 
+## Açık kaynak
+
+Kod [MIT lisanslı](LICENSE): indirip kendi bilgisayarında değiştirebilir, kendi sürümünü paylaşabilirsin. Bu depoya yalnız Yapaycı yazar; kendi sürümün için **Fork**'a bas. Gabarito yazı tipi bunun dışında, SIL OFL lisanslı.
+
 ---
 
 # Nereye Gitti (English)
@@ -41,3 +45,5 @@ Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/se
 Add your bank or card statement and see where your money went.
 
 **[Download Nereye-Gitti.zip](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Nereye-Gitti.zip)**, unzip it, then double-click **Claude ile kur** (with Claude, reads PDF and CSV, needs a paid Claude plan) or **Claude olmadan kur** (without Claude, CSV only). Your spending is stored only on your computer. If you want Claude to read a statement, it goes only to your own Claude account, and the app asks you first.
+
+Open source under the [MIT license](LICENSE): change it on your own computer and share your own version. Only Yapaycı writes to this repository; use **Fork** for your copy. The Gabarito font is separate, under the SIL OFL.
