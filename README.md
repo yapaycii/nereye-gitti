@@ -10,6 +10,8 @@ Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını 
    - **Claude ile kur** (önerilen): PDF ve CSV ekstreyi Claude okuyup gruplar. Ücretli bir Claude planı (Pro ya da Max) gerekir.
    - **Claude olmadan kur**: yalnız CSV okur, her iş yerinin grubunu bir kez sana sorar.
 
+Uygulama kendi penceresinde açılır, ilk açılışta masaüstüne ve Başlat menüsüne kısayolunu koyar. Kaldırmak için Ayarlar'da **Uygulamayı kaldır** var.
+
 Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla. Mac'te **Mac** klasöründeki dosyaları kullan; Mac'te henüz denenmedi.
 
 ## Verilerin
@@ -26,13 +28,13 @@ Toplamları Claude değil uygulama hesaplar. PDF'te okunan işlemler ekstrenin b
 
 ## Güncelleme
 
-Windows'ta Ayarlar'dan **Güncellemeleri denetle**'ye, sonra **Güncellemeyi kur**'a bas. Mac'te ve 1.0.0 sürümünde uygulamayı Ayarlar'dan kapat, yeni zip'teki dosyaları klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
+Windows'ta Ayarlar'dan **Güncellemeleri denetle**'ye, sonra **Güncelle**'ye bas. Mac'te ve 1.0.0 sürümünde uygulamayı Ayarlar'dan kapat, yeni zip'teki dosyaları klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
 
 Uygulama açılırken GitHub'dan yalnız son sürüm numarasına bakar; harcamalarından hiçbir şey gönderilmez.
 
 ## Geliştirme
 
-Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`).
+Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Pencere (`Nereye Gitti.exe`) Yapaycı uygulamalarının ortak penceresidir, Microsoft WebView2 kullanır (`uygulama/pencere/WebView2-LICENSE.txt`). Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`).
 
 ## Açık kaynak
 

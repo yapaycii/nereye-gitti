@@ -19,7 +19,8 @@ KURULUM: İKİ YOL
    sonra hatırlar. Hiçbir şey bilgisayarından çıkmaz.
 
 İkisi de gerekenleri kurmadan önce sorar. Sonra uygulamayı "Nereye Gitti"
-dosyasıyla ya da masaüstü kısayoluyla açarsın.
+dosyasıyla açarsın. İlk açılışta masaüstüne ve Başlat menüsüne kısayolunu
+kendisi koyar.
 Mac'te "Mac" klasöründeki dosyaları kullan; açılmazsa sağ tık > Aç.
 
 Windows "bilgisayarınızı korudu" derse: "Ek bilgi" > "Yine de çalıştır".
@@ -38,12 +39,11 @@ Ayarlar'dan tek bir ekstreyi ya da bütün verileri silebilirsin.
 
 GÜNCELLEME VE KALDIRMA
 ----------------------
-Windows'ta: Ayarlar > Güncellemeleri denetle > Güncellemeyi kur.
+Windows'ta: Ayarlar > Güncellemeleri denetle > Güncelle.
 Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu
 klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
-Kaldırmak için uygulamayı kapatıp klasörü sil; harcama verin de silinir.
-Bilgisayar açılınca başlamasını seçtiysen, önce Windows'ta Win+R ile
-"shell:startup" klasörünü açıp adı "Nereye Gitti" ile başlayanları sil.
+Kaldırmak için: Ayarlar > Uygulamayı kaldır. Harcama verin, sen kutuyu
+işaretlemezsen klasörde kalır. Mac'te uygulamayı kapatıp klasörü sil.
 
 
 ENGLISH
@@ -54,6 +54,9 @@ Extract this folder from the zip first, then double-click:
 "Claude ile kur"        with Claude: reads PDF and CSV, sorts spending for you
                         (needs a paid Claude plan)
 "Claude olmadan kur"    without Claude: CSV only, you choose the groups
+
+The app adds its own shortcuts the first time it opens. To remove it:
+Settings > Uninstall the app.
 
 On a Mac, use the files in the "Mac" folder (right-click > Open).
 If Windows says it protected your PC: "More info" > "Run anyway".

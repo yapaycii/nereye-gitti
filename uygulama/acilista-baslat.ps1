@@ -1,8 +1,8 @@
 ﻿# Windows acilisinda uygulamayi pencere acmadan baslatan kisayolu ekler. Kaldirmak icin: -Kaldir
-param([switch]$Kaldir)
+param([switch]$Kaldir, [string]$Acilis = [Environment]::GetFolderPath('Startup'))
 $ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Force -Path $Acilis | Out-Null
 # Ad, Edge'in kendi acilis kisayolundan (Nereye Gitti.lnk) farkli olmali; ayni olunca Edge bunun ustune yaziyordu.
-$acilis = [Environment]::GetFolderPath('Startup')
 $yol = Join-Path $acilis 'Nereye Gitti sunucu.lnk'
 $kabuk = New-Object -ComObject WScript.Shell
 # 1.1.0 ve oncesinin kisayolu eski addaydi; Edge'inki ise dokunulmaz.

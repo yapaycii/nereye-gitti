@@ -1,5 +1,5 @@
 ﻿# Nereye Gitti kurulumu (Windows). Kökteki "Claude olmadan kur" ve "Claude ile kur" dosyaları bunu çalıştırır.
-#   kur.ps1          Claude gerekmez: Node.js'i kurmayı teklif eder, iki soru sorar, uygulamayı açar.
+#   kur.ps1          Claude gerekmez: Node.js'i kurmayı teklif eder, bir soru sorar, uygulamayı açar.
 #   kur.ps1 -Claude  Node.js ve Claude Code'u kurmayı teklif eder, sonra kurulumu Claude'a devreder (KURULUM.md).
 param([switch]$Claude)
 $ErrorActionPreference = 'Stop'
@@ -81,14 +81,10 @@ if ($Claude) {
   exit 0
 }
 
-# 2b. Claude'suz kurulum. İsteğe bağlı: açılışta başlat, masaüstü kısayolu
+# 2b. Claude'suz kurulum. İsteğe bağlı: açılışta başlat. Kısayolları uygulama ilk açılışta kendisi kurar.
 if (Sor 'Bilgisayar açılınca uygulama arka planda kendiliğinden başlasın mı?' 'Start the app in the background when the computer starts?') {
   & (Join-Path $PSScriptRoot 'acilista-baslat.ps1') | Out-Null
   Write-Host (M 'Açılışta başlatma eklendi ✓' 'Added to startup ✓')
-}
-if (Sor 'Masaüstüne bir kısayol koyayım mı?' 'Put a shortcut on the desktop?') {
-  & (Join-Path $PSScriptRoot 'kisayol.ps1') | Out-Null
-  Write-Host (M 'Masaüstü kısayolu eklendi ✓' 'Desktop shortcut added ✓')
 }
 
 # 3. Claude Code var mı? Yoksa uygulama yapay zekasız çalışır.
@@ -100,5 +96,5 @@ if (-not (ClaudeBul)) {
 # 4. Aç
 & (Join-Path $PSScriptRoot 'kisayol.ps1') -Baslat | Out-Null
 Write-Host ''
-Write-Host (M 'Hazır. Uygulama birkaç saniye içinde açılır; ilk ekstreni oradan ekleyebilirsin.' 'Done. The app opens in a few seconds; add your first statement there.') -ForegroundColor Green
+Write-Host (M 'Hazır. Uygulama birkaç saniye içinde açılır, masaüstüne ve Başlat menüsüne kısayolunu koyar; ilk ekstreni oradan ekleyebilirsin.' 'Done. The app opens in a few seconds and puts its shortcut on the desktop and Start menu; add your first statement there.') -ForegroundColor Green
 Start-Sleep -Seconds 6

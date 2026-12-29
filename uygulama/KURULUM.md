@@ -8,7 +8,7 @@ Kullanıcı banka ya da kart ekstresini verir; uygulama harcamaları gruplara ay
 ## Kurallar
 - Başlamadan önce ne yapacağını birkaç maddede söyle, onay al. Bir şey kurmadan önce sor.
 - Şifre isteme, şifre yazma. Yönetici şifresi ya da giriş gerekiyorsa o adımı kullanıcı yapar.
-- Bu klasörün dışında yalnız açılışta başlatma kaydı ve masaüstü kısayolu yap, onları da kullanıcı isterse. (Uygulama Edge'e kurulursa açılışta başlatmayı kendisi ekler; simgesi ancak uygulama çalışıyorsa açılır.)
+- Bu klasörün dışında yalnız açılışta başlatma kaydı yap, onu da kullanıcı isterse. Windows'ta masaüstü ve Başlat menüsü kısayollarını uygulama ilk açılışta kendisi kurar.
 - Koda ve `veri/` klasörüne dokunma. Kullanıcının ekstresini ya da harcamalarını sohbette isteme, `veri/` içindekileri okuma.
 
 ## 1. Kontrol et
@@ -30,13 +30,13 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 
 ## 4. İsteğe bağlı
 - "Bilgisayar açılınca arka planda başlasın mı?" Abonelik hatırlatması için uygulamanın çalışıyor olması gerekir. Evetse Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File uygulama\acilista-baslat.ps1` (kaldırmak için `-Kaldir`), macOS: `bash uygulama/acilista-baslat.sh` (`--kaldir`).
-- "Masaüstüne kısayol koyayım mı?" Evetse Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File uygulama\kisayol.ps1`, macOS: `osascript -e 'tell application "Finder" to make alias file to POSIX file "<tam yol>/Mac/Nereye Gitti.command" at desktop'`.
+- Yalnız macOS: "Masaüstüne kısayol koyayım mı?" Evetse `osascript -e 'tell application "Finder" to make alias file to POSIX file "<tam yol>/Mac/Nereye Gitti.command" at desktop'`.
 
 ## 5. Kısa tanıtım (en fazla 4 madde)
 - **Ekstre ekle:** PDF ya da CSV ver. Emin olunamayanları uygulama sorar, cevabı hatırlar.
 - **Özet:** ayın toplamı, beş ayrı grafik, geçen aya göre fark, bütün işlemler ve arama.
 - **Gruplar ve Abonelikler:** aylık sınır koy, aboneliklere karar ver.
-- **Ayarlar:** dil, para birimi, bildirim, bilgisayara kurma (kendi simgesi), ekstre silme, yedekten dönme, bütün verileri silme, uygulamayı kapatma.
+- **Ayarlar:** dil, para birimi, bildirim, bilgisayarla birlikte başlatma, ekstre silme, yedekten dönme, bütün verileri silme, uygulamayı kapatma ve kaldırma.
 
 ## Sorun çıkarsa
 - **Windows "bilgisayarınız korundu" diyor:** dosyalar imzasız. *Ek bilgi* > *Yine de çalıştır* ya da `uygulama/` içindeki aynı adlı `.cmd`.
@@ -45,4 +45,4 @@ xattr -dr com.apple.quarantine . 2>/dev/null || true
 - **PDF şifreli:** dosyayı açıp "PDF olarak yazdır" ile şifresiz kaydetsin.
 
 ## Güncelleme ve kaldırma
-Yeni sürüm: Windows'ta Ayarlar > Güncellemeleri denetle, sonra Güncellemeyi kur (1.1.0 ve sonrası). Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün üzerine kopyala; `veri/` zip'te yoktur, olduğu gibi kalır. Kaldırma: uygulamayı kapat, açılış kaydını kaldır, sonra klasörü kullanıcı siler. Klasörle birlikte harcama verisi de gider; silmeyi sen yapma.
+Yeni sürüm: Windows'ta Ayarlar > Güncellemeleri denetle, sonra Güncelle (1.1.0 ve sonrası). Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu klasörün üzerine kopyala; `veri/` zip'te yoktur, olduğu gibi kalır. Kaldırma: Windows'ta Ayarlar > Uygulamayı kaldır; harcama verisi yalnız kullanıcı kutuyu işaretlerse gider, hepsi Geri Dönüşüm Kutusu'na taşınır. Mac'te uygulamayı kapat, açılış kaydını kaldır, sonra klasörü kullanıcı siler. Silmeyi sen yapma.

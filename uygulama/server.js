@@ -152,24 +152,31 @@ async function guncellemeKur() {
   await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -WindowStyle Hidden -ErrorAction Stop -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Zip "{1}" -Kok "{2}" -Node "{3}" -Port ${PORT}' -f $env:NG_PS, $env:NG_ZIP, $env:NG_KOK, $env:NG_NODE)`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_PS: ps, NG_ZIP: zip, NG_KOK: path.join(__dirname, '..'), NG_NODE: process.execPath } })
     .on('error', red).on('exit', k => k ? red(hata('Güncelleme başlatılamadı. Yeniden dene.')) : tamam()));
 }
-// Tarayıcı kendi kurulumunu açmıyorsa: masaüstüne ve Başlat menüsüne, uygulamayı da başlatan kısayol.
-const BASLAT = path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs');
-async function kisayolKur() {
-  if (!WIN) throw hata('Kurulamadı. Yeniden dene.');
-  for (const ek of [[], ['-Klasor', BASLAT]]) await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `$ErrorActionPreference='Stop'; & $env:NG_PS -Port ${PORT}${ek.length ? ' -Klasor $env:NG_KL' : ''}`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_PS: path.join(__dirname, 'kisayol.ps1'), NG_KL: BASLAT } })
-    .on('error', red).on('exit', k => k ? red(hata('Kurulamadı. Yeniden dene.')) : tamam()));
+// Kısayolların ve pencerenin kayıt klasörleri. YAPAYCI_TEST denemede hepsini o klasöre taşır, gerçek menülere dokunulmaz (pencere de aynı adı kullanır).
+const KOK = path.join(__dirname, '..'), TEST = process.env.YAPAYCI_TEST, PEN = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'pencere', 'pencere.json'), 'utf8')); } catch { return null; } })(), EXE = PEN && path.join(KOK, PEN.ad + '.exe');
+const KAYIT = PEN && path.join(TEST || process.env.LOCALAPPDATA || '', 'Yapayci', PEN.kimlik), ACILISTA = TEST ? path.join(TEST, 'acilis') : path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+// Bilgisayarla birlikte başlatma yalnız Ayarlar'dan açılır. Başka kapıda (deneme kopyası) gerçek kayda dokunulmaz.
+const acilisVar = () => WIN && (TEST || PORT === 4190) ? fs.existsSync(path.join(ACILISTA, 'Nereye Gitti sunucu.lnk')) : null;
+async function acilisYaz(ac) {
+  if (acilisVar() === null) throw hata('Açılışta başlatma değiştirilemedi.');
+  await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'acilista-baslat.ps1'), '-Acilis', ACILISTA, ...(ac ? [] : ['-Kaldir'])], { stdio: 'ignore', windowsHide: true })
+    .on('error', red).on('exit', k => k ? red(hata('Açılışta başlatma değiştirilemedi.')) : tamam()));
 }
-
-// Edge'e kurulan uygulamanın simgesi yalnız pencere açar, sunucuyu başlatmaz; bu yüzden sunucu bilgisayarla birlikte başlatılır.
-async function acilisEkle() {
-  if (!WIN || PORT !== 4190 || process.argv.includes('--sessiz')) return;
-  await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'acilista-baslat.ps1')], { stdio: 'ignore', windowsHide: true })
-    .on('error', red).on('exit', k => k ? red(hata('Açılışta başlatma eklenemedi.')) : tamam()));
-  fs.mkdirSync(VERI, { recursive: true }); fs.writeFileSync(ACILIS, '');
+// Git deposundan çalışan geliştirme kopyası kendini kaldırmaz.
+const kaldirilir = () => WIN && !!EXE && fs.existsSync(EXE) && !fs.existsSync(path.join(KOK, '.git'));
+async function kaldir(veriDe) {
+  if (!kaldirilir()) throw hata('Kaldırma başlatılamadı. Yeniden dene.');
+  // Betik, kaldırılan klasörün dışından çalışır.
+  const ps = path.join(os.tmpdir(), `nereye-gitti-kaldir-${process.pid}.ps1`); fs.copyFileSync(path.join(__dirname, 'kaldir.ps1'), ps);
+  await new Promise((tamam, red) => spawn('powershell.exe', ['-NoProfile', '-Command', `Start-Process powershell.exe -WindowStyle Hidden -ErrorAction Stop -WorkingDirectory $env:TEMP -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Kok "{1}" -Exe "{2}" -Kayit "{3}" -Acilis "{4}" -Port ${PORT}${veriDe ? ' -VeriDe' : ''}${TEST ? ' -Test "{5}"' : ''}' -f $env:NG_PS, $env:NG_KOK, $env:NG_EXE, $env:NG_KAYIT, $env:NG_AC, $env:YAPAYCI_TEST)`], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_PS: ps, NG_KOK: KOK, NG_EXE: EXE, NG_KAYIT: KAYIT, NG_AC: ACILISTA } })
+    .on('error', red).on('exit', k => k ? red(hata('Kaldırma başlatılamadı. Yeniden dene.')) : tamam()));
 }
-// Önceden Edge'e kurmuş olanlar için bir kez eklenir; kullanıcı sonradan kaldırırsa geri gelmez.
-const ACILIS = path.join(VERI, 'acilis-eklendi');
-const acilisTamamla = () => { if (!fs.existsSync(ACILIS) && edgeUygulama()) acilisEkle().catch(e => console.error('açılış:', e.message)); };
+// 1.1.2 ve öncesinin güncelleyicisi yalnız sunucuyu başlatır. Yeni pencere hiç açılmadıysa bir kez açılır; kısayolları o kurar.
+function ilkPencere() {
+  if (!WIN || !EXE || !KAYIT || process.env.YAPAYCI_PENCERE || ['--ac', '--sessiz'].some(a => process.argv.includes(a)) || !fs.existsSync(EXE) || fs.existsSync(path.join(KAYIT, 'kurulu.txt'))) return;
+  let var_ = []; try { var_ = fs.readdirSync(VERI); } catch { } if (!var_.some(x => x.startsWith('yedek-guncelleme-'))) return;
+  spawn(EXE, PORT === 4190 ? [] : [`--port=${PORT}`], { cwd: KOK, detached: true, stdio: 'ignore' }).on('error', e => console.error('pencere:', e.message)).unref();
+}
 
 /* ---------- HTTP ---------- */
 const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8' };
@@ -177,7 +184,7 @@ const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'sel
 let okunuyor = false;
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const govde = (req, max) => new Promise((res, rej) => { const l = []; let n = 0; req.on('data', d => { n += d.length; if (n <= max) l.push(d); }); req.on('end', () => n > max ? rej(Object.assign(hata('Dosyalar çok büyük. Toplam 20 MB\'ı geçmesin.'), { kod: 413 })) : res(Buffer.concat(l))); req.on('error', rej); });
-const dilOku = () => { try { return veriOku().veri.ayar.dil; } catch { return 'tr'; } };
+const dilOku = () => { try { return veriOku().veri.ayar.dil; } catch { return 'en'; } };
 const sunucu = http.createServer(async (req, res) => {
   const json = (o, k = 200) => { if (k !== 200 && o.hata) o = { ...o, hata: cevir(dilOku(), o.hata) }; res.writeHead(k, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   try {
@@ -188,11 +195,11 @@ const sunucu = http.createServer(async (req, res) => {
     const J = async max => { const b = await govde(req, max); try { return JSON.parse(b.toString('utf8')); } catch { throw hata('Bozuk istek'); } };
     switch (`${req.method} ${yol}`) {
       case 'GET /api/ben': return json({ uygulama: 'nereye-gitti', surum: SURUM.surum });
-      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar(), surum: SURUM.surum, kurulabilir: WIN, kurulu: !!edgeUygulama() || (WIN && fs.existsSync(path.join(BASLAT, 'Nereye Gitti.lnk'))) });
+      case 'GET /api/veri': return json({ ...veriOku(), claude: claudeVar(), surum: SURUM.surum, acilis: acilisVar(), kaldirilir: kaldirilir() });
       case 'GET /api/guncelleme': return json(await guncellemeBak());
       case 'POST /api/guncelle': await guncellemeKur(); return json({ tamam: true });
-      case 'POST /api/kur': await kisayolKur(); return json({ tamam: true });
-      case 'POST /api/acilis': await acilisEkle(); return json({ tamam: true });
+      case 'POST /api/acilis': await acilisYaz(JSON.parse((await govde(req, 1e3)).toString() || '{}').ac === true); return json({ acilis: acilisVar() });
+      case 'POST /api/kaldir': await kaldir(JSON.parse((await govde(req, 1e3)).toString() || '{}').veriDe === true); for (const p of suren) p.kill(); json({ tamam: true }); return setTimeout(() => process.exit(0), 200);
       case 'PUT /api/veri': {
         const g = await J(20e6), e = veriOku();
         if (g?.rev !== e.rev) return json({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', ...e }, 409);
@@ -232,23 +239,9 @@ const sunucu = http.createServer(async (req, res) => {
 });
 
 // Edge'e kurulmuş uygulamayı, Edge'in oluşturduğu kısayollardan bulur. .lnk içindeki değişkenler UTF-16 metindir; --app-id ve bu kapının adresi aranır.
-let edgeOnbellek;
-function edgeUygulama() {
-  if (!WIN) return null; if (edgeOnbellek?.t > Date.now() - 60e3) return edgeOnbellek.u;
-  const ad = process.env.APPDATA || '', L = [], tara = (k, d) => { let D; try { D = fs.readdirSync(k, { withFileTypes: true }); } catch { return; } for (const e of D) { const y = path.join(k, e.name); if (e.isDirectory() && d < 2) tara(y, d + 1); else if (e.name.toLowerCase().endsWith('.lnk')) L.push(y); } };
-  for (const y of [BASLAT, path.join(process.env.USERPROFILE || '', 'Desktop'), path.join(ad, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')]) tara(y, 0);
-  let u = null;
-  for (const l of L) {
-    let m; try { m = fs.readFileSync(l).toString('utf16le'); } catch { continue; }
-    const id = (m.includes(`127.0.0.1:${PORT}/`) || m.includes(`localhost:${PORT}/`)) && /--app-id=([a-p]{32})/.exec(m); if (!id) continue;
-    u = { id: id[1], profil: (/--profile-directory=([^\s"\u0000]+)/.exec(m) || [, 'Default'])[1] }; break;
-  }
-  edgeOnbellek = { t: Date.now(), u }; return u;
-}
 function pencereAc() {
   if (!process.argv.includes('--ac') || process.env.YAPAYCI_PENCERE) return; const adres = `http://127.0.0.1:${PORT}`;
-  // Kurulduysa kendi kimliğiyle açılır: görev çubuğunda kendi simgesi olur.
-  const u = edgeUygulama(), p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', ...(u ? [`--profile-directory=${u.profil}`, `--app-id=${u.id}`] : [`--app=${adres}`])], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
+  const p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', `--app=${adres}`], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));
 }
 // Kapıda eski sürüm açık kaldıysa kapatılıp yerine geçilir; aynı sürümse yalnız penceresi açılır.
@@ -264,4 +257,4 @@ sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
   http.get(`http://127.0.0.1:${PORT}/api/ben`, { timeout: 4000 }, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('timeout', function () { this.destroy(new Error('yanıt yok')); }).on('error', kapiDolu);
 });
-sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); acilisTamamla(); tik(); setInterval(tik, 10 * 60e3); });
+sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); ilkPencere(); tik(); setInterval(tik, 10 * 60e3); });
