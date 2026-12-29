@@ -3,15 +3,16 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const H = require('./public/hesap.js'), O = require('./oku.js');
 let n = 0; const kimlik = () => 'k' + ++n;
 const is = (tarih, ham, tutar, g = 'market', ab) => ({ tarih, ham, tutar, g, ...(ab ? { ab: { ad: ab, donem: 'ay' } } : {}) }), dizi = (tarih, tutar) => is(tarih, 'DIZIFLIX.COM', tutar, 'abone', 'Diziflix');
+const trVeri = () => { const v = H.bosVeri(); v.ayar.dil = 'tr'; return v; }; // Türkçe seçmiş kullanıcı
 const GR = H.bosVeri().gruplar, kur = (...L) => H.aktar(H.bosVeri(), [L], kimlik).veri;
 
 // Ekranın kendi kodunu sahte bir belgeyle çalıştırır. yanit(yol, seçenekler) sunucunun yerine geçer; undefined dönerse olağan cevap verilir.
-async function ekranAc(yanit = () => { }, dil = 'tr') {
+async function ekranAc(yanit = () => { }, ilk = trVeri) {
   const vm = require('vm'), dinle = {}, E = {}, giden = [], bos = () => { }, al = (k, f) => { (dinle[k] ??= []).push(f); };
   const oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, isConnected: false, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
   let rev = 0;
-  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), navigator: { language: dil }, history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
-    fetch: async (yol, o = {}) => { const ozel = await yanit(yol, o); if (ozel) return ozel; if (o.method === 'PUT') giden.push(JSON.parse(o.body)); return cevapla(o.method === 'PUT' ? { rev: ++rev } : yol === '/api/veri' ? { rev, veri: giden.at(-1)?.veri || H.bosVeri(), claude: false } : { yeni: null }); },
+  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
+    fetch: async (yol, o = {}) => { const ozel = await yanit(yol, o); if (ozel) return ozel; if (o.method === 'PUT') giden.push(JSON.parse(o.body)); return cevapla(o.method === 'PUT' ? { rev: ++rev } : yol === '/api/veri' ? { rev, veri: giden.at(-1)?.veri || ilk(), claude: false } : { yeni: null }); },
     FormData: class { constructor(f) { return Object.entries(f.alan); } }, FileReader: class { readAsDataURL() { this.result = 'x,eA=='; this.onload(); } }, AbortController, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout: (f, ms) => setTimeout(f, ms).unref(), clearTimeout, structuredClone });
   for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
   const kos = k => vm.runInContext(k, C), bek = () => new Promise(r => setTimeout(r, 5)); await bek();
@@ -132,8 +133,8 @@ test('elle eklenen: ekstrede çıkınca tek sayılır, ay karşılaştırmasın�
 test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki kez ya da eksik sayılmaz', async () => {
   // Ekranın kendi kodu, sahte bir belgeyle çalıştırılır: form gönderilir, Özet'in ürettiği HTML'e bakılır.
   const vm = require('vm'), dinle = {}, E = {}, giden = [], tek = () => n++, bos = () => { }, oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
-  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), navigator: { language: 'tr' }, history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
-    fetch: async (_u, o) => { if (o) giden.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => o ? { rev: giden.length } : { rev: 0, veri: H.bosVeri(), claude: false } }; }, FormData: class { constructor(f) { return Object.entries(f.alan); } }, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout, structuredClone });
+  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
+    fetch: async (_u, o) => { if (o) giden.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => o ? { rev: giden.length } : { rev: 0, veri: trVeri(), claude: false } }; }, FormData: class { constructor(f) { return Object.entries(f.alan); } }, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout, structuredClone });
   for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
   const bek = () => new Promise(r => setImmediate(r)), tarih = '2026-12-26'; await bek();
   const ekle = async (ad, tutar) => { dinle.submit[0]({ preventDefault: bos, target: { id: 'islemForm', dataset: { id: '' }, alan: { tur: 'gelir', ad, tutar, tarih, g: 'ev' } } }); await bek(); };
@@ -150,7 +151,7 @@ test('yükleme: kayıt hatası görünür kalır, başka pencerede yapılan değ
   let e = await ekranAc((yol, o) => { if (yol === '/api/oku') return cevapla(L); if (o.method === 'PUT' && kopuk) throw new TypeError('kopuk'); });
   await e.ver('a.csv'); kopuk = true; await e.tikla({ oku: '0' }); assert.match(e.ana(), /Kaydedilemedi/); assert.match(e.ana(), /BILINMEZ/);
   // Okuma sürerken başka pencerede elle bir kayıt eklenir.
-  const baska = H.bosVeri(); baska.islemler.push({ id: 'b', elle: true, ...is('2026-12-01', 'pazar', 20) }); let okundu = false;
+  const baska = trVeri(); baska.islemler.push({ id: 'b', elle: true, ...is('2026-12-01', 'pazar', 20) }); let okundu = false;
   e = await ekranAc((yol, o) => { if (yol === '/api/oku') { okundu = true; return cevapla(L); } if (okundu && yol === '/api/veri' && o.method !== 'PUT') return cevapla({ rev: 5, veri: baska, claude: false }); if (okundu && o.method === 'PUT' && JSON.parse(o.body).rev !== 5) return cevapla({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', rev: 5, veri: baska }, 409); });
   await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.deepEqual(e.giden.at(-1)?.veri.islemler.map(x => x.ham), ['pazar', 'BILINMEZ']);
 });
@@ -165,8 +166,8 @@ test('yükleme: okuma bitince geri tuşu boş okuma ekranına düşürmez; vazge
   await e.tikla({ oku: '0' }); birak(); await e.bek(); assert.equal(e.kos('ekran'), 'ozet'); e.dinle.popstate[0]({ state: { e: 'okuma' } }); assert.notEqual(e.kos('ekran'), 'okuma');
 });
 test('grup sorma: soru, içindeki bütün işlemler için cevaplanır; ekrandaki adla ikinci grup açılmaz', async () => {
-  const e = await ekranAc(yol => yol === '/api/oku' ? cevapla(okunan(is('2026-12-02', 'KAFE X', 50, '?'), is('2026-12-05', 'KAFE X', 60, '?'), is('2026-12-06', 'NE BU', 9, '?'))) : undefined, 'en');
-  assert.equal(e.giden.at(-1)?.veri.ayar.dil, 'en', 'ilk açılıştaki dil kaydedilir ki sunucunun hataları da o dilde gelsin');
+  const e = await ekranAc(yol => yol === '/api/oku' ? cevapla(okunan(is('2026-12-02', 'KAFE X', 50, '?'), is('2026-12-05', 'KAFE X', 60, '?'), is('2026-12-06', 'NE BU', 9, '?'))) : undefined, H.bosVeri);
+  assert.match(e.ana(), /Where did your money go/, 'yeni kullanıcı İngilizce başlar');
   await e.ver('a.csv'); await e.tikla({ oku: '0' }); e.E.hep = { checked: false }; await e.tikla({ cevap: 'yeme' });
   assert.deepEqual(e.kos('V.islemler.map(x => x.g).join()'), 'yeme,yeme,?'); assert.equal(e.kos('Object.keys(V.kurallar).length'), 0);
   await e.gonder('yeniForm', { ad: ' groceries ' }); assert.equal(e.kos('V.islemler[2].g'), 'market'); assert.equal(e.kos('V.gruplar.length'), 8); assert.equal(e.kos('ekran'), 'ozet');
@@ -198,6 +199,7 @@ test('grafik: sınır çizgisi, eksen, akış toplamı', () => {
 });
 test('ilk sürümün verisi açılır', () => {
   const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });
+  assert.deepEqual([H.bosVeri().ayar.dil, v.ayar.dil, H.tamamla({ ayar: { dil: 'en' } }).ayar.dil], ['en', 'tr', 'en'], 'eski kullanıcının gördüğü dil değişmez');
   assert.deepEqual([v.abonelikler.length, v.gruplar.length, v.islemler.length, v.degil[0], 'sorulacak' in v], [2, 8, 0, 'X', false]);
 });
 test('hatırlatma: bir kez, kalsın aylık susar, yıllık bir hafta önce', () => {
@@ -218,8 +220,8 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const put = (o, origin = U) => fetch(U + '/api/veri', { method: 'PUT', headers: { origin }, body: JSON.stringify(o) }), al = async () => (await fetch(U + '/api/veri')).json();
   assert.equal((await al()).claude, false); assert.equal((await (await fetch(U + '/api/ben')).json()).surum, require('./surum.json').surum);
   assert.equal((await fetch(U + '/api/guncelle', { method: 'POST', headers: { origin: U } })).status, 422, 'denetlemeden kurulmaz');
-  const v = kur(dizi('2026-12-03', 230));
-  assert.equal((await put({ rev: 0, veri: v }, 'http://kotu.example')).status, 403);
+  const v = kur(dizi('2026-12-03', 230)); v.ayar.dil = 'tr';
+  assert.equal((await al()).veri.ayar.dil, 'en'); assert.equal((await put({ rev: 0, veri: v }, 'http://kotu.example')).status, 403);
   assert.equal((await put({ rev: 0, veri: { ...v, abonelikler: [{ id: 'x' }] } })).status, 400);
   assert.equal((await put({ rev: 0, veri: { ...v, gruplar: v.gruplar.filter(g => g.id !== 'abone') } })).status, 400, 'grupsuz kalan işlem kaydedilmez');
   assert.equal((await put({ rev: 0, veri: v })).status, 200); assert.equal((await put({ rev: 0, veri: H.bosVeri() })).status, 409);
@@ -234,7 +236,7 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const Y = async () => (await fetch(U + '/api/yedekler')).json(), [y0] = await Y(); assert.deepEqual([y0.ad, y0.abone], [H.bugun(), 1]);
   const eski = (await (await fetch(U + '/api/yedek?ad=' + y0.ad)).json()).veri; assert.equal((await put({ rev: 2, veri: H.bosVeri() })).status, 200); assert.equal((await put({ rev: 3, veri: eski, donus: true })).status, 200);
   assert.deepEqual([(await al()).veri.abonelikler.length, (await Y()).map(y => y.abone).sort()], [1, [0, 1]]); assert.equal((await fetch(U + '/api/yedek?ad=../veri')).status, 404);
-  for (const y of ['kapat', 'temizle', 'guncelle', 'kur', 'acilis']) assert.equal((await fetch(`${U}/api/${y}`, { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
+  for (const y of ['kapat', 'temizle', 'guncelle', 'acilis', 'kaldir']) assert.equal((await fetch(`${U}/api/${y}`, { method: 'POST', headers: { origin: 'http://kotu.example' } })).status, 403);
   assert.equal((await put({ rev: 4, veri: { ...v, ekstreler: [] } })).status, 400, 'listede olmayan ekstreye bağlı işlem kaydedilmez');
   assert.match((await fetch(U + '/uygulama.webmanifest')).headers.get('content-type'), /manifest/);
   const bitti = new Promise(r => { p.removeAllListeners('exit'); p.once('exit', r); }); assert.equal((await fetch(U + '/api/kapat', { method: 'POST', headers: { origin: U } })).status, 200); await bitti; fs.readdirSync(path.join(veri, 'yedek')).filter(f => f.length > 15).forEach(f => fs.unlinkSync(path.join(veri, 'yedek', f)));
@@ -244,4 +246,15 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const s = await al(); s.veri.ayar.dil = 'en'; assert.equal((await put({ rev: s.rev, veri: s.veri })).status, 200);
   const z = await (await fetch(U + '/api/temizle', { method: 'POST', headers: { origin: U } })).json(); assert.deepEqual([z.veri.islemler, z.veri.abonelikler, z.veri.ekstreler, z.veri.ayar.dil], [[], [], [], 'en']);
   assert.deepEqual(fs.readdirSync(veri).sort(), ['veri.json', 'yedek']); assert.deepEqual(await Y(), []); assert.equal((await put({ rev: s.rev + 1, veri: s.veri })).status, 409);
+});
+test('açılışta başlatma ve kaldırma: yalnız kendi dosyaları, veri istenmezse kalır', { skip: process.platform !== 'win32' }, async t => {
+  // Ayrı klasör, kapı, kimlik ve kısayol yeri: gerçek kuruluma dokunmaz. Geri Dönüşüm Kutusu'na birkaç küçük deneme dosyası gider.
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'nereye-kaldir-')), dene = path.join(kok, 'deneme'), K = path.join(kok, "Ali'nin [NG]"), U = 'http://127.0.0.1:4393'; t.after(() => fs.rmSync(kok, { recursive: true, force: true }));
+  fs.cpSync(__dirname, path.join(K, 'uygulama'), { recursive: true }); fs.writeFileSync(path.join(K, 'uygulama', 'pencere', 'pencere.json'), '{"ad":"NG Test","kimlik":"ng-test"}'); for (const f of ['NG Test.exe', 'benim-notum.txt']) fs.writeFileSync(path.join(K, f), 'x');
+  const p = spawn(process.execPath, ['server.js', '--port=4393', '--sessiz'], { cwd: path.join(K, 'uygulama'), env: { ...process.env, YAPAYCI_TEST: dene } }), cikti = new Promise(r => p.once('exit', r)); t.after(() => p.kill()); await new Promise(r => p.stdout.once('data', r));
+  const post = async (y, o) => (await fetch(U + y, { method: 'POST', headers: { origin: U }, body: JSON.stringify(o) })).json(), lnk = path.join(dene, 'acilis', 'Nereye Gitti sunucu.lnk');
+  const v = await (await fetch(U + '/api/veri')).json(); assert.deepEqual([v.acilis, v.kaldirilir], [false, true]); await fetch(U + '/api/veri', { method: 'PUT', headers: { origin: U }, body: JSON.stringify({ rev: 0, veri: v.veri }) });
+  assert.equal((await post('/api/acilis', { ac: true })).acilis, true); assert.equal((await post('/api/acilis', { ac: false })).acilis, false); await post('/api/acilis', { ac: true }); assert.ok(fs.existsSync(lnk));
+  assert.deepEqual(await post('/api/kaldir', {}), { tamam: true }); await cikti; for (let i = 0; i < 60 && fs.existsSync(path.join(K, 'NG Test.exe')); i++) await new Promise(r => setTimeout(r, 500)); await new Promise(r => setTimeout(r, 1000));
+  assert.deepEqual([fs.readdirSync(K).sort(), fs.existsSync(lnk), fs.existsSync(path.join(K, 'veri', 'veri.json'))], [['benim-notum.txt', 'veri'], false, true]);
 });

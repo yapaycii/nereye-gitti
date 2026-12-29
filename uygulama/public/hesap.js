@@ -19,7 +19,8 @@
   const GRUPLAR = [['ev', 'Ev'], ['market', 'Market'], ['yeme', 'Yeme içme'], ['ulasim', 'Ulaşım'], ['abone', 'Abonelikler'], ['giyim', 'Giyim'], ['saglik', 'Sağlık'], ['diger', 'Diğer']];
   // para yalnız gösterimi değiştirir, tutar çevrilmez. gorunum: her sayfada son seçilen grafik.
   const AYAR = { dil: 'tr', para: 'TRY', kurus: false, bildirim: true, gorunum: {} };
-  const bosVeri = () => ({ ayar: { ...AYAR, gorunum: {} }, gruplar: GRUPLAR.map(([id, ad]) => ({ id, ad, sinir: 0, say: true })), islemler: [], ekstreler: [], kurallar: {}, abonelikler: [], degil: [], biten: [] });
+  // Yeni kullanıcı İngilizce başlar. Dili yazılı olmayan eski kayıt Türkçe görünüyordu, öyle kalır (AYAR, tamamla).
+  const bosVeri = () => ({ ayar: { ...AYAR, dil: 'en', gorunum: {} }, gruplar: GRUPLAR.map(([id, ad]) => ({ id, ad, sinir: 0, say: true })), islemler: [], ekstreler: [], kurallar: {}, abonelikler: [], degil: [], biten: [] });
   // İlk sürümün yalnız abonelik tutan verisi de açılır.
   const tamamla = v => { const { sorulacak = [], ...k } = v; return { ...bosVeri(), ...k, ayar: { ...AYAR, ...k.ayar, gorunum: { ...k.ayar?.gorunum } }, abonelikler: [...(k.abonelikler || []), ...sorulacak] }; };
 
