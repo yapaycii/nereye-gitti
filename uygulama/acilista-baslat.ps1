@@ -10,9 +10,11 @@ $eski = Join-Path $acilis 'Nereye Gitti.lnk'
 if ((Test-Path -LiteralPath $eski) -and $kabuk.CreateShortcut($eski).Arguments -like '*server.js*') { Remove-Item -LiteralPath $eski }
 if ($Kaldir) { if (Test-Path -LiteralPath $yol) { Remove-Item -LiteralPath $yol }; 'KALDIRILDI'; return }
 $node = (Get-Command node).Source
+# Yoldaki kesme isareti (Ali'nin klasoru) komutu bolmesin.
+$n = $node -replace "'", "''"; $kl = $PSScriptRoot -replace "'", "''"
 $k = $kabuk.CreateShortcut($yol)
 $k.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$k.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Start-Process -FilePath '$node' -ArgumentList 'server.js' -WorkingDirectory '$PSScriptRoot' -WindowStyle Hidden`""
+$k.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Start-Process -FilePath '$n' -ArgumentList 'server.js' -WorkingDirectory '$kl' -WindowStyle Hidden`""
 $k.WorkingDirectory = $PSScriptRoot
 $k.WindowStyle = 7
 $k.Save()

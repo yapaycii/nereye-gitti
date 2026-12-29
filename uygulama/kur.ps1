@@ -16,7 +16,7 @@ if ($Claude) { Write-Host (M 'Claude ile kurulum: önce gerekenleri kontrol ediy
 Write-Host ''
 
 # Zip'in içinden çalıştırılırsa (dosyalar geçici klasördeyse) dur.
-if ($kok -match '\\(Temp|Tmp)\\(Rar\$|7z|Temp\d+_[^\\]*\.zip)' -or -not (Test-Path (Join-Path $PSScriptRoot 'server.js'))) {
+if ($kok -match '\\(Temp|Tmp)\\(Rar\$|7z|Temp\d+_[^\\]*\.zip)' -or -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'server.js'))) {
   Write-Host (M 'Önce klasörü zip''ten çıkar (örneğin masaüstüne sürükle), sonra çıkardığın klasörden çalıştır.' 'Extract the folder from the zip first (for example, drag it to the desktop), then run it from there.') -ForegroundColor Yellow
   Bitir 1
 }
@@ -76,7 +76,7 @@ if ($Claude) {
   Write-Host (M '- Claude bir komut çalıştırmak için izin istediğinde ne yapacağını söyler; uygunsa onayla.' '- When Claude asks permission to run a command, it says what it will do; approve it if it looks right.')
   Write-Host (M '- Bitince /exit yazıp pencereyi kapatabilirsin.' '- When it''s done, type /exit and close the window.')
   Write-Host ''
-  Set-Location $kok
+  Set-Location -LiteralPath $kok
   & $cl --settings (Join-Path $PSScriptRoot 'claude-kurulum.json') (M 'Nereye Gitti''yi kur' 'Install Nereye Gitti')
   exit 0
 }

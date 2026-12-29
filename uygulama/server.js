@@ -254,8 +254,14 @@ function pencereAc() {
 // Kapıda eski sürüm açık kaldıysa kapatılıp yerine geçilir; aynı sürümse yalnız penceresi açılır.
 let devralindi = false;
 function devral() { devralindi = true; const yeniden = () => setTimeout(() => sunucu.listen(PORT, '127.0.0.1'), 1000); http.request(`http://127.0.0.1:${PORT}/api/kapat`, { method: 'POST', headers: { Origin: `http://127.0.0.1:${PORT}` } }, r => { r.resume(); yeniden(); }).on('error', yeniden).end(); }
+// Gizli başlatıldığında ekranda hiçbir şey görünmezdi; çift tıklayan neden açılmadığını öğrensin.
+function kapiDolu() {
+  const m = cevir(dilOku(), 'Nereye Gitti açılamadı: {0} numaralı kapıyı başka bir program kullanıyor. O programı kapatıp yeniden dene.', PORT); console.error(m);
+  if (WIN && process.argv.includes('--ac')) spawnSync('powershell.exe', ['-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; [void][Windows.Forms.MessageBox]::Show($env:NG_M, 'Nereye Gitti')"], { stdio: 'ignore', windowsHide: true, env: { ...process.env, NG_M: m } });
+  process.exit(1);
+}
 sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
-  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else { console.error(`${PORT} numaralı kapı başka bir programda.`); process.exit(1); } }); }).on('error', () => process.exit(1));
+  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('error', kapiDolu);
 });
 sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); acilisTamamla(); tik(); setInterval(tik, 10 * 60e3); });
