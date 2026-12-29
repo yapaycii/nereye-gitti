@@ -12,6 +12,8 @@ function Kutuya($yol) {
 # Sunucu ve pencere kapanana kadar beklenir; açık dosya taşınamaz.
 for ($i = 0; $i -lt 40; $i++) { try { Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$Port/api/ben" -TimeoutSec 1 | Out-Null } catch { break }; Start-Sleep -Milliseconds 500 }
 for ($i = 0; $i -lt 40 -and (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Exe }); $i++) { Start-Sleep -Milliseconds 500 }
+# Pencerenin web süreçleri ondan birkaç saniye sonra kapanır; o zamana kadar kayıt klasörü kilitlidir.
+for ($i = 0; $i -lt 60 -and (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { "$($_.CommandLine)".IndexOf($Kayit, [StringComparison]::OrdinalIgnoreCase) -ge 0 }); $i++) { Start-Sleep -Milliseconds 500 }
 Start-Sleep -Seconds 2
 $ad = [IO.Path]::GetFileNameWithoutExtension($Exe) + '.lnk'
 $baslat = if ($Test) { Join-Path $Test 'baslat' } else { [Environment]::GetFolderPath('Programs') }
@@ -23,10 +25,11 @@ foreach ($l in (Join-Path $baslat $ad), (Join-Path $masa $ad), (Join-Path $Acili
   $k = $kabuk.CreateShortcut($l)
   if ($k.TargetPath -eq $Exe -or $k.WorkingDirectory -eq (Join-Path $Kok 'uygulama')) { Kutuya $l }
 }
-$kurulu = Join-Path $Kayit 'kurulu.txt'
-if ((Test-Path -LiteralPath $kurulu) -and [IO.File]::ReadAllText($kurulu).Trim() -eq $Exe) { Kutuya $Kayit }
 $dosyalar = 'uygulama', 'Mac', ([IO.Path]::GetFileName($Exe)), 'Claude ile kur.exe', 'Claude olmadan kur.exe', 'BENIOKU.txt', 'CLAUDE.md', 'LICENSE'
 if ($VeriDe) { $dosyalar += 'veri' }
 foreach ($d in $dosyalar) { Kutuya (Join-Path $Kok $d) }
 if (-not (Get-ChildItem -LiteralPath $Kok -Force)) { Kutuya $Kok }
+# En sonda: burada takılırsa uygulama yine de kalkmış olur.
+$kurulu = Join-Path $Kayit 'kurulu.txt'
+if ((Test-Path -LiteralPath $kurulu) -and [IO.File]::ReadAllText($kurulu).Trim() -eq $Exe) { Kutuya $Kayit }
 Remove-Item -LiteralPath $PSCommandPath
