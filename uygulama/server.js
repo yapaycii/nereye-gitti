@@ -172,7 +172,7 @@ const ACILIS = path.join(VERI, 'acilis-eklendi');
 const acilisTamamla = () => { if (!fs.existsSync(ACILIS) && edgeUygulama()) acilisEkle().catch(e => console.error('açılış:', e.message)); };
 
 /* ---------- HTTP ---------- */
-const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json; charset=utf-8' };
+const TUR = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 let okunuyor = false;
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
@@ -246,7 +246,7 @@ function edgeUygulama() {
   edgeOnbellek = { t: Date.now(), u }; return u;
 }
 function pencereAc() {
-  if (!process.argv.includes('--ac')) return; const adres = `http://127.0.0.1:${PORT}`;
+  if (!process.argv.includes('--ac') || process.env.YAPAYCI_PENCERE) return; const adres = `http://127.0.0.1:${PORT}`;
   // Kurulduysa kendi kimliğiyle açılır: görev çubuğunda kendi simgesi olur.
   const u = edgeUygulama(), p = WIN ? spawn('cmd.exe', ['/c', 'start', '', 'msedge', ...(u ? [`--profile-directory=${u.profil}`, `--app-id=${u.id}`] : [`--app=${adres}`])], { windowsHide: true, stdio: 'ignore' }) : spawn(MAC ? 'open' : 'xdg-open', [adres], { stdio: 'ignore' });
   p.on('error', () => console.log('Tarayıcıda aç:', adres));

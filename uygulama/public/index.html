@@ -1,20 +1,27 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nereye Gitti</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='17' height='30' rx='5' fill='%23dff25c'/%3E%3Crect x='20' y='1' width='11' height='14' rx='4.5' fill='%2338c6bd'/%3E%3Crect x='20' y='17' width='11' height='14' rx='4.5' fill='%23ff7b61'/%3E%3C/svg%3E">
+<link rel="icon" href="ikon.svg">
+<link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="manifest" href="uygulama.webmanifest">
+<meta name="theme-color" content="#f6f5f0">
+<link rel="stylesheet" href="tema.css">
 <link rel="stylesheet" href="style.css">
+<script src="ikonlar.js"></script>
+<script src="serit.js"></script>
 </head>
-<body>
-<header id="bas"></header>
-<main id="ana"></main>
-<dialog id="pencere" aria-labelledby="pb"></dialog>
+<body class="y">
+<header class="y-serit"><img class="y-logo" src="ikon.svg" alt=""><span class="y-ad">Nereye Gitti</span>
+<nav class="y-menu" id="menu"></nav><span class="y-bos"></span>
+<button type="button" class="y-dug y-gunc" id="gunc" data-ayarlar="gunc" hidden></button><button type="button" class="y-ik" id="ayarlar" data-ayarlar aria-haspopup="dialog" aria-expanded="false" aria-controls="ayar"></button><y-pencere></y-pencere></header>
+<main class="y-govde y-altbosluk" id="ana"></main>
+<section class="y-ayar" id="ayar" role="dialog" aria-labelledby="ayarb" hidden></section>
+<dialog class="y-dlg" id="pencere" aria-labelledby="pb"></dialog>
 <div id="ipucu" aria-hidden="true" hidden></div>
-<div id="haber" role="status" hidden></div>
-<div id="teklif" role="dialog" aria-labelledby="teklifb" hidden></div>
+<div class="y-bildirim" id="haber" role="status" hidden></div>
 <input type="file" id="dosya" accept=".pdf,.csv" multiple hidden>
 <script src="dil.js"></script>
 <script src="hesap.js"></script>

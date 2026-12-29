@@ -4,7 +4,7 @@
   const cok = (n, tek, cogul) => `${n} ${+n === 1 ? tek : cogul}`;
   const EN = {
     // genel
-    'Kapat': 'Close', 'Geri': 'Back', 'Geri al': 'Undo', 'Düzenle': 'Edit', 'Kaydet': 'Save', 'Ekle': 'Add', 'Sil': 'Delete', 'Vazgeç': 'Cancel', 'Sayfalar': 'Pages', 'Özet': 'Summary', 'Abonelikler': 'Subscriptions', 'Gruplar': 'Groups', 'Sorulacak ({0})': 'To sort ({0})', 'Ekstre ekle': 'Add statement', 'Bırak, bakalım': 'Drop it here',
+    'Kapat': 'Close', 'Güncelle': 'Update', 'Geri': 'Back', 'Geri al': 'Undo', 'Düzenle': 'Edit', 'Kaydet': 'Save', 'Ekle': 'Add', 'Sil': 'Delete', 'Vazgeç': 'Cancel', 'Sayfalar': 'Pages', 'Özet': 'Summary', 'Abonelikler': 'Subscriptions', 'Gruplar': 'Groups', 'Sorulacak ({0})': 'To sort ({0})', 'Ekstre ekle': 'Add statement', 'Bırak, bakalım': 'Drop it here',
     'Kaydedilemedi.': 'Could not save.', 'Uygulama kapanmış olabilir, yeniden aç.': 'The app may have closed. Open it again.', 'Uygulamaya ulaşılamadı. Kapatıp yeniden aç.': 'Could not reach the app. Close it and open it again.', '{0} silindi.': '{0} deleted.', '{0} listeden çıktı.': '{0} removed from the list.', '{0}, {1} grubuna aktarıldı.': '{0} moved into {1}.',
     // hazır gruplar
     'Ev': 'Home', 'Market': 'Groceries', 'Yeme içme': 'Eating out', 'Ulaşım': 'Transport', 'Giyim': 'Clothing', 'Sağlık': 'Health', 'Diğer': 'Other', 'Gelir': 'Income', 'Sayılmıyor': 'Not counted', 'Grubu belli değil': 'No group yet',

@@ -10,16 +10,17 @@ async function ekranAc(yanit = () => { }, dil = 'tr') {
   const vm = require('vm'), dinle = {}, E = {}, giden = [], bos = () => { }, al = (k, f) => { (dinle[k] ??= []).push(f); };
   const oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, isConnected: false, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
   let rev = 0;
-  const C = vm.createContext({ document: { getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), navigator: { language: dil }, history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
+  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), navigator: { language: dil }, history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
     fetch: async (yol, o = {}) => { const ozel = await yanit(yol, o); if (ozel) return ozel; if (o.method === 'PUT') giden.push(JSON.parse(o.body)); return cevapla(o.method === 'PUT' ? { rev: ++rev } : yol === '/api/veri' ? { rev, veri: giden.at(-1)?.veri || H.bosVeri(), claude: false } : { yeni: null }); },
     FormData: class { constructor(f) { return Object.entries(f.alan); } }, FileReader: class { readAsDataURL() { this.result = 'x,eA=='; this.onload(); } }, AbortController, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout: (f, ms) => setTimeout(f, ms).unref(), clearTimeout, structuredClone });
-  for (const f of ['dil', 'hesap', 'grafik', 'app']) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
   const kos = k => vm.runInContext(k, C), bek = () => new Promise(r => setTimeout(r, 5)); await bek();
   const tikla = async dataset => { const b = { dataset, getAttributeNames: () => [], closest: () => b }; dinle.click.at(-1)({ target: b }); await bek(); };
   const gonder = async (id, alan) => { dinle.submit[0]({ preventDefault: bos, target: { id, dataset: { id: '' }, alan } }); await bek(); };
   const ver = async (...adlar) => { C.gelen = adlar.map(name => ({ name, size: 10 })); kos('dosyaAl(gelen)'); await bek(); };
   return { E, C, giden, dinle, kos, bek, tikla, gonder, ver, ana: () => E.ana.innerHTML };
 }
+const EKRAN = ['dil', 'hesap', 'grafik', 'ikonlar', 'app'], serit = { kabukta: false, cik() { } };
 const cevapla = (o, status = 200) => ({ ok: status < 400, status, json: async () => structuredClone(o) });
 const okunan = (...L) => ({ sonuc: [{ ad: 'a.csv', islemler: L, okunan: L.length, durum: 'csv', fark: 0 }] });
 
@@ -130,10 +131,10 @@ test('elle eklenen: ekstrede çıkınca tek sayılır, ay karşılaştırmasın�
 });
 test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki kez ya da eksik sayılmaz', async () => {
   // Ekranın kendi kodu, sahte bir belgeyle çalıştırılır: form gönderilir, Özet'in ürettiği HTML'e bakılır.
-  const vm = require('vm'), dinle = {}, E = {}, giden = [], tek = () => n++, bos = () => { }, oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
-  const C = vm.createContext({ document: { getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), navigator: { language: 'tr' }, history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
+  const vm = require('vm'), dinle = {}, E = {}, giden = [], tek = () => n++, bos = () => { }, oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
+  const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), navigator: { language: 'tr' }, history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
     fetch: async (_u, o) => { if (o) giden.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => o ? { rev: giden.length } : { rev: 0, veri: H.bosVeri(), claude: false } }; }, FormData: class { constructor(f) { return Object.entries(f.alan); } }, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout, structuredClone });
-  for (const f of ['dil', 'hesap', 'grafik', 'app']) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
   const bek = () => new Promise(r => setImmediate(r)), tarih = '2026-12-26'; await bek();
   const ekle = async (ad, tutar) => { dinle.submit[0]({ preventDefault: bos, target: { id: 'islemForm', dataset: { id: '' }, alan: { tur: 'gelir', ad, tutar, tarih, g: 'ev' } } }); await bek(); };
   for (const [i, ad] of ['Maaş', 'Ek iş', 'Maaş'].entries()) {
