@@ -14,6 +14,8 @@ UST = 'Nereye Gitti'
 EXELER = [('Claude olmadan kur.exe', []), ('Claude ile kur.exe', ['/define:CLAUDE'])]
 # Pencere ortak klasörde derlenir: python ../ortak/aktar.py <uygulama> --pencere
 PENCERE = ['Nereye Gitti.exe', *('uygulama/pencere/' + d for d in ('pencere.json', 'Microsoft.Web.WebView2.Core.dll', 'WebView2Loader.dll', 'WebView2-LICENSE.txt'))]
+# Dağıtılan yazı tipi, simge ve web bileşeninin lisans metinleri; biri eksikse paket yazılmaz.
+LISANSLAR = ['LICENSE', 'uygulama/public/gabarito-OFL.txt', 'uygulama/public/lucide-LICENSE.txt', 'uygulama/pencere/WebView2-LICENSE.txt']
 DISARIDA = ('paketleme/', 'README.md', 'uygulama/test.js', '.git', 'veri/')  # yalnız depoda
 
 
@@ -35,6 +37,8 @@ def dosyalar():
 if __name__ == '__main__':
     if eksik := [g for g in PENCERE if not (UYG / g).is_file()]:
         sys.exit('pencere dosyaları eksik: ' + ', '.join(eksik))
+    if eksik := [g for g in LISANSLAR if g not in dosyalar()]:
+        sys.exit('lisans metni eksik: ' + ', '.join(eksik))
     derle()
     HEDEF.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(HEDEF, 'w', compresslevel=9) as z:

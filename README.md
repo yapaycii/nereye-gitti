@@ -34,7 +34,7 @@ Uygulama açılırken GitHub'dan yalnız son sürüm numarasına bakar; harcamal
 
 ## Geliştirme
 
-Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Pencere (`Nereye Gitti.exe`) Yapaycı uygulamalarının ortak penceresidir, Microsoft WebView2 kullanır (`uygulama/pencere/WebView2-LICENSE.txt`). Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`).
+Testler: `node --test uygulama/test.js`. Kopya veriyle deneme: `node uygulama/server.js --port=4391 --veri=<klasör> --sessiz`. Paket: `python paketleme/paketle.py`. Pencere (`Nereye Gitti.exe`) Yapaycı uygulamalarının ortak penceresidir, Microsoft WebView2 kullanır (`uygulama/pencere/WebView2-LICENSE.txt`). Yazı tipi Gabarito, SIL OFL lisanslı (`uygulama/public/gabarito-OFL.txt`). Dişli simgesi Lucide, ISC lisanslı (`uygulama/public/lucide-LICENSE.txt`).
 
 ## Açık kaynak
 
