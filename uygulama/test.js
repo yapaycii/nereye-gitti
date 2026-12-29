@@ -162,7 +162,7 @@ test('yükleme: geri al, araya başka bildirim girse de yalnız ekstreyi geri al
 });
 test('yükleme: okuma bitince geri tuşu boş okuma ekranına düşürmez; vazgeçince dosyalar durur', async () => {
   let birak; const e = await ekranAc((yol, o) => yol === '/api/oku' ? new Promise((res, rej) => { birak = () => res(cevapla(okunan(is('2026-12-02', 'A', 50)))); o.signal.addEventListener('abort', () => rej(Object.assign(new Error('x'), { name: 'AbortError' }))); }) : undefined);
-  await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.equal(e.kos('ekran'), 'okuma'); await e.tikla({ vazgec: '' }); assert.equal(e.kos('ekran'), 'izin'); assert.match(e.ana(), /a\.csv/); assert.doesNotMatch(e.ana(), /class="uyari"/);
+  await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.equal(e.kos('ekran'), 'okuma'); await e.tikla({ vazgec: '' }); assert.equal(e.kos('ekran'), 'izin'); assert.match(e.ana(), /a\.csv/); assert.doesNotMatch(e.ana(), /class="uyari/);
   await e.tikla({ oku: '0' }); birak(); await e.bek(); assert.equal(e.kos('ekran'), 'ozet'); e.dinle.popstate[0]({ state: { e: 'okuma' } }); assert.notEqual(e.kos('ekran'), 'okuma');
 });
 test('grup sorma: soru, içindeki bütün işlemler için cevaplanır; ekrandaki adla ikinci grup açılmaz', async () => {
