@@ -45,6 +45,18 @@ test('CSV: yönü banka yazıyorsa gelir kaybolmaz', () => {
   assert.deepEqual(y('Tarih;Açıklama;Borç;Alacak;Bakiye\n01.12.2026;MIGROS;100,00;;900\n02.12.2026;MAAS;;5.000,00;5900\n03.12.2026;IADE;0,00;20,00;5920'), [[100, false], [5000, true], [20, true]]);
   assert.deepEqual(y('Tarih;Açıklama;Tutar;Borç/Alacak\n01.12.2026;MIGROS;100,00;B\n02.12.2026;MAAS;5.000,00;A\n03.12.2026;KIRA GELIRI;10,00;A'), [[100, false], [5000, true], [10, true]]);
 });
+test('CSV: farklı banka biçimleri (uydurma örnekler)', () => {
+  const dene = (metin, beklenen, tarih) => { const L = O.csvOku(Buffer.isBuffer(metin) ? metin : Buffer.from(metin)); assert.deepEqual(L.map(x => x.giren ? -x.tutar : x.tutar), beklenen, String(metin)); assert.equal(L.atlanan, 0); if (tarih) assert.deepEqual(L.map(x => x.tarih), tarih); return L; };
+  dene('Tarih;Açıklama;Orijinal Tutar;Tutar (TL)\n10.12.2026;NETFLIX;12,99 USD;550,00\n11.12.2026;KAHVE;;120,00\n', [550, 120]);
+  dene('Tarih;Açıklama;Tutar\n01.12.2026;A, B, C, D, E;-15,00\n02.12.2026;"X\nY; Z";-1.234,56\n', [15, 1234.56]);
+  dene(Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from('Tarih\tAçıklama\tTutar\n01.12.2026\tŞOK\t-15,00\n', 'utf16le')]), [15]);
+  dene('Tarih;Açıklama;Tutar\r01.12.2026;MARKET;-15,00\r02.12.2026;OPET;-25,00\r', [15, 25]);
+  dene('Valör Tarihi;İşlem Tarihi;Açıklama;Tutar\n03.01.27;31.12.26;MARKET;-15,00\n', [15], ['2026-12-31']);
+  dene('Tarih;Açıklama;Tutar;Bakiye\n30.11.2026;DEVREDEN BAKİYE;5.000,00;5.000,00\n01.12.2026;MAAŞ;60.000,00;1\n02.12.2026;KİRA GELİRİ;10.000,00;1\n03.12.2026;MARKET;-15,00;1\n', [-60000, -10000, 15]);
+  dene('Date,Description,Debit,Credit,Balance\n01/12/2026,"SHOP, LTD","1,020.00",,100.00\n02/12/2026,SALARY,,2000.00,2100.00\n', [1020, -2000]);
+  dene('Datum;Verwendungszweck;Umsatz;Soll/Haben\n01.12.2026;Miete;800,00;S\n02.12.2026;Gehalt;2.500,00;H\n', [800, -2500]);
+  assert.deepEqual(dene('Umsatzanzeige;Datei erstellt am: 30.12.2026\n\nBuchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung\n30.12.2026;31.12.2026;MARKT;Lastschrift;x;1.000,00;EUR;-12,30;EUR\n29.12.2026;29.12.2026;;Entgelt;Kontoführung;1.012,30;EUR;-4,90;EUR\n', [12.3, 4.9]).map(x => x.ham), ['MARKT', 'Kontoführung']);
+});
 test('PDF cevabı: toplam kontrolü, gelir, iade, tanınmayan', () => {
   const i = (aciklama, tutar, grup, x = {}) => ({ tarih: '2026-12-03', aciklama, tutar, giren: false, grup, emin: true, ...x });
   const c = { tur: 'hesap', ilkBakiye: 1000, sonBakiye: 1759.7, islemler: [i('MARKET', 200.1, 'market'), i('IADE', 10, 'market', { giren: true }), i('MAAS', 1000, 'gelir', { giren: true }), i('KART BORCU', 50, 'sayma'), i('NE BU', .2, 'market', { emin: false })] };

@@ -19,8 +19,8 @@ function tutarOku(s) {
   const say = ond < 0 ? t.replace(/[.,]/g, '') : t.slice(0, ond).replace(/[.,]/g, '') + '.' + t.slice(ond + 1);
   return (eksi ? -1 : 1) * Number(say);
 }
-function satirlar(metin) {
-  const ay = [';', '\t', ','].map(c => [c, metin.split(c).length]).sort((a, b) => b[1] - a[1])[0][0], R = []; let r = [], h = '', t = false;
+function satirlar(metin, ay) {
+  const R = []; let r = [], h = '', t = false;
   for (let i = 0; i < metin.length; i++) {
     const c = metin[i];
     if (t) { if (c === '"') { if (metin[i + 1] === '"') { h += '"'; i++; } else t = false; } else h += c; }
@@ -34,21 +34,33 @@ function satirlar(metin) {
 }
 const maskele = s => s.replace(/\bTR\s?\d{2}(?:\s?\d){22}\b/gi, '[gizli]').replace(/\b\d{4}[ -]?\d{2}[\d*xX]{2}[ -]?[\d*xX]{4}[ -]?[\d*xX]{0,3}\d{1,4}\b/g, '[gizli]').replace(/\b(?:\d[ -]?){12,}\d\b/g, '[gizli]');
 
+// Başlıklar Türkçe, Almanca ya da İngilizce olabilir.
+const TARIH_B = /TARIH|DATE(?!I)|DATUM|BUCHUNGSTAG|^BUCHUNG$/, TUTAR_B = /TUTAR|AMOUNT|BETRAG|UMSATZ(?!ART|TYP|ANZEIGE)|^(BORC|SOLL|DEBIT)/, YABANCI = /DOVIZ|YABANCI|ORIJINAL|ORIGINAL|FOREIGN|FREMD/;
+const BAKIYE_SATIRI = /^(DEVREDEN|DEVIR|ONCEKI|ACILIS|KAPANIS|DONEM (BASI|SONU))\b.*BAKIYE|^(ANFANGS|END)SALDO|^(OPENING|CLOSING) BALANCE/;
 function csvOku(b) {
-  let metin; try { metin = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { metin = new TextDecoder('windows-1254').decode(b); }
-  const R = satirlar(metin.replace(/^\uFEFF/, '')), T = /TARIH|DATE/, U = /TUTAR|BORC|AMOUNT/;
-  const bi = R.findIndex(r => r.some(h => T.test(sade(h))) && r.some(h => U.test(sade(h)) && !T.test(sade(h))));
+  let metin; const utf16 = b[0] === 0xFF && b[1] === 0xFE; try { metin = new TextDecoder(utf16 ? 'utf-16le' : 'utf-8', { fatal: true }).decode(b); } catch { metin = new TextDecoder('windows-1254').decode(b); }
+  metin = metin.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  // Ayraç, başlığı bulan ayraçtır; açıklamalardaki virgüller yanıltmasın.
+  const baslik = R => R.findIndex(r => r.some(h => TARIH_B.test(sade(h))) && r.some(h => TUTAR_B.test(sade(h)) && !TARIH_B.test(sade(h))));
+  const R = [';', '\t', ','].map(c => satirlar(metin, c)).find(R => baslik(R) >= 0), bi = R ? baslik(R) : -1;
   if (bi < 0) throw hata('Bu CSV\'nin sütunlarını tanıyamadık. Tarih, açıklama ve tutar başlıkları olmalı.');
   const B = R[bi].map(sade), bul = (...d) => { for (const x of d) { const i = B.findIndex(h => x.test(h)); if (i >= 0) return i; } return -1; };
-  const it = bul(/TARIH|DATE/), borc = bul(/^BORC(?!.*ALACAK)/), alacak = borc < 0 ? -1 : bul(/^ALACAK/), ba = bul(/^BORC.*ALACAK|^B ?\/ ?A$/), iu = borc >= 0 ? borc : bul(/TUTAR|AMOUNT/, /BORC(?!.*ALACAK)/), ia = bul(/ACIKLAMA|DESCRIPTION/, /ISYERI|IS YERI/, /ISLEM(?!.*(TARIH|TUTAR))/);
-  if (ia < 0) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
+  const it = bul(/ISLEM TARIHI|BUCHUNG/, /^(?!.*(VALOR|WERT|VALUE)).*(TARIH|DATE|DATUM)/, TARIH_B), borc = bul(/^(BORC|SOLL|DEBIT)(?!.*(ALACAK|HABEN|CREDIT))/), alacak = borc < 0 ? -1 : bul(/^(ALACAK|HABEN|CREDIT)/), ba = bul(/^BORC.*ALACAK|^B ?\/ ?A$|^SOLL.*HABEN|^DEBIT.*CREDIT/);
+  // Yabancı para sütunu yalnız başka tutar sütunu yoksa kullanılır; yoksa dövizi boş satırlar kaybolur.
+  const tl = B.findIndex(h => /TUTAR|AMOUNT|BETRAG|UMSATZ(?!ART|TYP|ANZEIGE)/.test(h) && !YABANCI.test(h) && !TARIH_B.test(h)), iu = borc >= 0 ? borc : tl >= 0 ? tl : bul(/TUTAR|AMOUNT|BETRAG/, /BORC(?!.*ALACAK)/);
+  // Açıklaması boş satırda sıradaki uygun sütuna bakılır.
+  const ia = [...new Set([/ACIKLAMA|DESCRIPTION|BESCHREIBUNG/, /ISYERI|IS YERI/, /BEGUNSTIGT|EMPF.NGER|AUFTRAGGEBER|PAYEE/, /VERWENDUNGSZWECK|BUCHUNGSTEXT/, /ISLEM(?!.*(TARIH|TUTAR))/].map(x => bul(x)).filter(i => i >= 0))];
+  if (!ia.length) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
+  const ham = r => maskele(ia.map(i => r[i]).find(Boolean) || '').replace(/\s+/g, ' ').slice(0, 120);
   // Bankanın yazdığı yön varsa o geçerlidir: ayrı Borç ve Alacak sütunları ya da B/A işareti.
-  const tutarYon = r => { const t = tutarOku(r[iu]); if (alacak >= 0) return { giren: !t, tutar: Math.abs(t || tutarOku(r[alacak])) }; return ba >= 0 && ba !== iu ? { giren: /^A/.test(sade(r[ba])), tutar: Math.abs(t) } : { tutar: t }; };
-  // Tarihi ya da tutarı okunamayan işlem satırları sayılır; toplam ve boş satırlar işlem değildir.
-  const S = R.slice(bi + 1), tutarYazi = r => (r[iu] || '') + (alacak >= 0 ? r[alacak] || '' : ''), atlanan = S.filter(r => /\d/.test(r[it]) && r[ia] && tutarYazi(r) && (!tarihOku(r[it]) || Number.isNaN(tutarYon(r).tutar))).length;
-  let L = S.map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
-  // shortcut: yön yazmıyorsa harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan hesapta yanlış olur.
-  const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
+  const tutarYon = r => { const t = tutarOku(r[iu]); if (alacak >= 0) return { giren: !t, tutar: Math.abs(t || tutarOku(r[alacak])) }; return ba >= 0 && ba !== iu ? { giren: /^[AHC]/.test(sade(r[ba])), tutar: Math.abs(t) } : { tutar: t }; };
+  // Tarihi, açıklaması ya da tutarı okunamayan işlem satırları sayılır; toplam, bakiye ve boş satırlar işlem değildir.
+  const S = R.slice(bi + 1).filter(r => !BAKIYE_SATIRI.test(sade(ham(r)))), tutarYazi = r => (r[iu] || '') + (alacak >= 0 ? r[alacak] || '' : '');
+  const atlanan = S.filter(r => /\d/.test(r[it]) && tutarYazi(r) && tutarYon(r).tutar !== 0 && (!tarihOku(r[it]) || !ham(r) || Number.isNaN(tutarYon(r).tutar))).length;
+  let L = S.map(r => ({ tarih: tarihOku(r[it]), ham: ham(r), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
+  // Bakiye sütunu olan hesap ekstresinde eksi çıkan paradır.
+  // shortcut: bakiye de yön de yoksa harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan ekstrede yanlış olur.
+  const eksili = L.filter(x => x.tutar < 0).length, eksi = eksili > (B.some(h => /BAKIYE|SALDO|BALANCE/.test(h)) ? 0 : L.length / 2); L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
   if (!L.length) throw hata('Bu CSV\'de ödeme bulamadık.');
   return Object.assign(L, { atlanan });
 }
