@@ -12,6 +12,9 @@ try {
   if (-not ($giris | Where-Object { $_.Yol -eq 'uygulama/server.js' })) { exit 2 }
   try { Invoke-WebRequest -UseBasicParsing -Method Post -Uri "http://127.0.0.1:$Port/api/kapat" -Headers @{ Origin = "http://127.0.0.1:$Port" } -ContentType 'application/json' -Body '{}' -TimeoutSec 5 | Out-Null } catch {}
   for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; try { Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$Port/api/ben" -TimeoutSec 1 | Out-Null } catch { break } }
+  # Açık pencere exe'yi ve dll'leri kilitler. Sayfa güncelleme başlayınca pencereyi kapatır; kapanana kadar beklenir.
+  $exeYol = Join-Path $Kok $exeAd
+  for ($i = 0; $i -lt 40 -and (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exeYol }); $i++) { Start-Sleep -Milliseconds 500 }
   Start-Sleep -Seconds 1
   $yedek = Join-Path $Kok ('veri\yedek-guncelleme-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
   # Bir dosya yazılamazsa (kilitli, disk dolu) eskiler geri konur; yarısı yeni yarısı eski uygulama kalmaz.
@@ -24,6 +27,7 @@ try {
     if (Test-Path -LiteralPath $yedek) { Get-ChildItem -LiteralPath $yedek -Recurse -File | ForEach-Object { try { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $Kok $_.FullName.Substring($yedek.Length + 1)) -Force } catch {} } }
   }
 } finally { $z.Dispose() }
-# Açık pencere yeni sürümü görünce kendini yeniler; bu yüzden yalnız sunucu başlatılır.
 # -WorkingDirectory köşeli parantezi joker sayar; kaçırılmazsa öyle bir klasörde uygulama açılmaz.
-Start-Process -FilePath $Node -ArgumentList "server.js --port=$Port" -WorkingDirectory ([WildcardPattern]::Escape((Join-Path $Kok 'uygulama'))) -WindowStyle Hidden
+$cd = [WildcardPattern]::Escape($Kok)
+if (Test-Path -LiteralPath $exeYol) { if ($Port -ne 4190) { Start-Process -FilePath $exeYol -ArgumentList "--port=$Port" -WorkingDirectory $cd } else { Start-Process -FilePath $exeYol -WorkingDirectory $cd } }
+else { Start-Process -FilePath $Node -ArgumentList "server.js --port=$Port --ac" -WorkingDirectory ([WildcardPattern]::Escape((Join-Path $Kok 'uygulama'))) -WindowStyle Hidden }
