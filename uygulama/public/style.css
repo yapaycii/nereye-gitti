@@ -27,7 +27,7 @@
 button.satir:hover b,.adi:hover{text-decoration:underline;text-underline-offset:3px}.adi{font-weight:500;text-align:left;min-height:28px}
 .gun{width:70px;flex:none}
 .y .tablo{padding:6px 10px 6px 18px}.tablo .satir{min-height:56px}.tablo .tut{width:130px}.tablo .cubuk{flex:0 0 180px;height:6px}.cubuk i{display:block;height:100%;border-radius:4px;background:var(--y-murekkep)}.adi+.y-durum{margin-left:10px}.tablo .olcu{flex:0 0 220px;}.tablo .olcu i{background:var(--y-murekkep)}
-.y .karar2 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:76px}
+.y .karar2 button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px}
 
 /* renkler: harita ve çubuk ortak durum renklerini kullanır (KILAVUZ.md); gelir ve kalan mavi */
 .bekle{--c:var(--y-lime)}.yok{--c:var(--y-gri)}:is(.kalsin,.icinde){--c:var(--y-yesil)}:is(.iptal,.asti){--c:var(--y-mercan)}.kazanilan{--c:var(--y-gok)}.kalan{--c:var(--y-mavi)}
