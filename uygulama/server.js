@@ -137,8 +137,10 @@ const yeniMi = (a, b) => { const [x, y] = [a, b].map(s => String(s).split('.').m
 const DEPO = SURUM.denetim.replace('https://api.github.com/repos/', 'https://github.com/').replace(/latest$/, ''), UA = { 'User-Agent': 'Nereye-Gitti' };
 let sonSurum = null;
 async function guncellemeBak() {
-  let m; try { const r = await fetch(SURUM.denetim, { signal: AbortSignal.timeout(8000), headers: { ...UA, Accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error(r.status); m = await r.json(); }
+  let r, m; try { r = await fetch(SURUM.denetim, { signal: AbortSignal.timeout(8000), headers: { ...UA, Accept: 'application/vnd.github+json' } }); }
   catch { throw hata('Güncelleme bilgisi alınamadı. İnternet bağlantını kontrol et.'); }
+  if (r.status === 429 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0')) throw hata('GitHub bu bağlantıdan çok istek aldı. Bir saat sonra yeniden dene.'); // girişsiz sınır: saatte 60
+  try { if (!r.ok) throw new Error(r.status); m = await r.json(); } catch { throw hata('GitHub şu an yanıt vermiyor. Biraz sonra yeniden dene.'); }
   const surum = String(m.tag_name).replace(/^v/i, ''), p = (m.assets || []).find(x => x.name === 'Nereye-Gitti.zip'), not = String(m.body || '');
   sonSurum = /^\d+\.\d+\.\d+$/.test(surum) && yeniMi(surum, SURUM.surum) ? { surum, paket: WIN && String(p?.browser_download_url).startsWith(DEPO + 'download/') ? p : null } : null;
   return { yeni: sonSurum && { surum, notlar: not.length > 280 ? not.slice(0, 280).replace(/\s+\S*$/, '') + '…' : not, kur: !!sonSurum.paket, sayfa: DEPO + 'latest' } };

@@ -247,6 +247,17 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   const z = await (await fetch(U + '/api/temizle', { method: 'POST', headers: { origin: U } })).json(); assert.deepEqual([z.veri.islemler, z.veri.abonelikler, z.veri.ekstreler, z.veri.ayar.dil], [[], [], [], 'en']);
   assert.deepEqual(fs.readdirSync(veri).sort(), ['veri.json', 'yedek']); assert.deepEqual(await Y(), []); assert.equal((await put({ rev: s.rev + 1, veri: s.veri })).status, 409);
 });
+test('güncelleme denetimi: istek sınırı, sunucu hatası ve internetsizlik ayrı söylenir', async t => {
+  const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'nereye-denetim-')), U = 'http://127.0.0.1:4392'; let cevap;
+  const github = require('node:http').createServer((q, r) => { r.writeHead(cevap[0], cevap[1]); r.end(cevap[2]); }); await new Promise(r => github.listen(0, '127.0.0.1', r));
+  fs.cpSync(__dirname, path.join(kok, 'uygulama'), { recursive: true }); fs.writeFileSync(path.join(kok, 'uygulama', 'surum.json'), JSON.stringify({ surum: '1.0.0', denetim: `http://127.0.0.1:${github.address().port}/releases/latest` }));
+  const p = spawn(process.execPath, ['server.js', '--port=4392', '--sessiz'], { cwd: path.join(kok, 'uygulama'), env: { ...process.env, YAPAYCI_TEST: path.join(kok, 'deneme') } }), cikti = new Promise(r => p.once('exit', r)); t.after(async () => { p.kill(); await cikti; github.closeAllConnections(); github.close(); fs.rmSync(kok, { recursive: true, force: true }); }); await new Promise(r => p.stdout.once('data', r));
+  const bak = async (...c) => { cevap = c; return (await fetch(U + '/api/guncelleme')).json(); };
+  assert.match((await bak(403, { 'x-ratelimit-remaining': '0' }, '{}')).hata, /too many requests/); assert.match((await bak(429, {}, '')).hata, /too many requests/);
+  for (const c of [[403, {}, '{}'], [500, {}, ''], [200, {}, '<html>']]) assert.match((await bak(...c)).hata, /not responding/);
+  assert.equal((await bak(200, {}, JSON.stringify({ tag_name: 'v1.0.1', assets: [] }))).yeni.surum, '1.0.1');
+  github.closeAllConnections(); await new Promise(r => github.close(r)); assert.match((await (await fetch(U + '/api/guncelleme')).json()).hata, /internet connection/);
+});
 test('açılışta başlatma ve kaldırma: yalnız kendi dosyaları, veri istenmezse kalır', { skip: process.platform !== 'win32' }, async t => {
   // Ayrı klasör, kapı, kimlik ve kısayol yeri: gerçek kuruluma dokunmaz. Geri Dönüşüm Kutusu'na birkaç küçük deneme dosyası gider.
   const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'nereye-kaldir-')), dene = path.join(kok, 'deneme'), K = path.join(kok, "Ali'nin [NG]"), U = 'http://127.0.0.1:4393'; t.after(() => fs.rmSync(kok, { recursive: true, force: true }));
