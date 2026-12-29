@@ -8,4 +8,4 @@ if errorlevel 1 (
   exit /b 1
 )
 set "NEREYE_KLASOR=%~dp0"
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process node -ArgumentList 'server.js','--ac' -WorkingDirectory $env:NEREYE_KLASOR -WindowStyle Hidden"
+powershell -NoProfile -WindowStyle Hidden -Command "Start-Process node -ArgumentList 'server.js','--ac' -WorkingDirectory ([WildcardPattern]::Escape($env:NEREYE_KLASOR)) -WindowStyle Hidden"

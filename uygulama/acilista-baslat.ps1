@@ -1,4 +1,4 @@
-# Windows acilisinda uygulamayi pencere acmadan baslatan kisayolu ekler. Kaldirmak icin: -Kaldir
+﻿# Windows acilisinda uygulamayi pencere acmadan baslatan kisayolu ekler. Kaldirmak icin: -Kaldir
 param([switch]$Kaldir)
 $ErrorActionPreference = 'Stop'
 # Ad, Edge'in kendi acilis kisayolundan (Nereye Gitti.lnk) farkli olmali; ayni olunca Edge bunun ustune yaziyordu.
@@ -10,8 +10,8 @@ $eski = Join-Path $acilis 'Nereye Gitti.lnk'
 if ((Test-Path -LiteralPath $eski) -and $kabuk.CreateShortcut($eski).Arguments -like '*server.js*') { Remove-Item -LiteralPath $eski }
 if ($Kaldir) { if (Test-Path -LiteralPath $yol) { Remove-Item -LiteralPath $yol }; 'KALDIRILDI'; return }
 $node = (Get-Command node).Source
-# Yoldaki kesme isareti (Ali'nin klasoru) komutu bolmesin.
-$n = $node -replace "'", "''"; $kl = $PSScriptRoot -replace "'", "''"
+# Yoldaki kesme isareti (Ali'nin klasoru) komutu bolmesin, koseli parantez joker sayilmasin.
+$n = $node -replace "'", "''"; $kl = [WildcardPattern]::Escape($PSScriptRoot) -replace "'", "''"
 $k = $kabuk.CreateShortcut($yol)
 $k.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $k.Arguments = "-NoProfile -WindowStyle Hidden -Command `"Start-Process -FilePath '$n' -ArgumentList 'server.js' -WorkingDirectory '$kl' -WindowStyle Hidden`""

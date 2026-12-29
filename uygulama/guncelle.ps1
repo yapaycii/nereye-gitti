@@ -14,12 +14,16 @@ try {
   for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 500; try { Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:$Port/api/ben" -TimeoutSec 1 | Out-Null } catch { break } }
   Start-Sleep -Seconds 1
   $yedek = Join-Path $Kok ('veri\yedek-guncelleme-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-  foreach ($g in $giris) {
+  # Bir dosya yazılamazsa (kilitli, disk dolu) eskiler geri konur; yarısı yeni yarısı eski uygulama kalmaz.
+  try { foreach ($g in $giris) {
     $hedef = Join-Path $Kok ($g.Yol -replace '/', '\')
     if (Test-Path -LiteralPath $hedef) { $y = Join-Path $yedek ($g.Yol -replace '/', '\'); New-Item -ItemType Directory -Force -Path (Split-Path $y) | Out-Null; Copy-Item -LiteralPath $hedef -Destination $y -Force }
     New-Item -ItemType Directory -Force -Path (Split-Path $hedef) | Out-Null
     [IO.Compression.ZipFileExtensions]::ExtractToFile($g.E, $hedef, $true)
+  } } catch {
+    if (Test-Path -LiteralPath $yedek) { Get-ChildItem -LiteralPath $yedek -Recurse -File | ForEach-Object { try { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $Kok $_.FullName.Substring($yedek.Length + 1)) -Force } catch {} } }
   }
 } finally { $z.Dispose() }
 # Açık pencere yeni sürümü görünce kendini yeniler; bu yüzden yalnız sunucu başlatılır.
-Start-Process -FilePath $Node -ArgumentList "server.js --port=$Port" -WorkingDirectory (Join-Path $Kok 'uygulama') -WindowStyle Hidden
+# -WorkingDirectory köşeli parantezi joker sayar; kaçırılmazsa öyle bir klasörde uygulama açılmaz.
+Start-Process -FilePath $Node -ArgumentList "server.js --port=$Port" -WorkingDirectory ([WildcardPattern]::Escape((Join-Path $Kok 'uygulama'))) -WindowStyle Hidden

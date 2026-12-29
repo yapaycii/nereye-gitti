@@ -4,8 +4,9 @@ param([switch]$Baslat, [string]$Klasor = [Environment]::GetFolderPath('Desktop')
 $kok = Split-Path $PSScriptRoot -Parent
 $exe = Join-Path $kok 'Nereye Gitti.exe'
 if ($Baslat) {
-  if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory $kok }
-  else { Start-Process -FilePath (Join-Path $PSScriptRoot 'Baslat.cmd') -WorkingDirectory $PSScriptRoot -WindowStyle Hidden }
+  # -WorkingDirectory köşeli parantezi joker sayar.
+  if (Test-Path -LiteralPath $exe) { Start-Process -FilePath $exe -WorkingDirectory ([WildcardPattern]::Escape($kok)) }
+  else { Start-Process -FilePath (Join-Path $PSScriptRoot 'Baslat.cmd') -WorkingDirectory ([WildcardPattern]::Escape($PSScriptRoot)) -WindowStyle Hidden }
   return
 }
 $k = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $Klasor 'Nereye Gitti.lnk'))
