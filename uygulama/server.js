@@ -262,6 +262,6 @@ function kapiDolu() {
 }
 sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
-  http.get(`http://127.0.0.1:${PORT}/api/ben`, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('error', kapiDolu);
+  http.get(`http://127.0.0.1:${PORT}/api/ben`, { timeout: 4000 }, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('timeout', function () { this.destroy(new Error('yanıt yok')); }).on('error', kapiDolu);
 });
 sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); acilisTamamla(); tik(); setInterval(tik, 10 * 60e3); });
