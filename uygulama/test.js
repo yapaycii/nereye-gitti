@@ -5,6 +5,24 @@ let n = 0; const kimlik = () => 'k' + ++n;
 const is = (tarih, ham, tutar, g = 'market', ab) => ({ tarih, ham, tutar, g, ...(ab ? { ab: { ad: ab, donem: 'ay' } } : {}) }), dizi = (tarih, tutar) => is(tarih, 'DIZIFLIX.COM', tutar, 'abone', 'Diziflix');
 const GR = H.bosVeri().gruplar, kur = (...L) => H.aktar(H.bosVeri(), [L], kimlik).veri;
 
+// Ekranın kendi kodunu sahte bir belgeyle çalıştırır. yanit(yol, seçenekler) sunucunun yerine geçer; undefined dönerse olağan cevap verilir.
+async function ekranAc(yanit = () => { }, dil = 'tr') {
+  const vm = require('vm'), dinle = {}, E = {}, giden = [], bos = () => { }, al = (k, f) => { (dinle[k] ??= []).push(f); };
+  const oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, isConnected: false, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
+  let rev = 0;
+  const C = vm.createContext({ document: { getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), navigator: { language: dil }, history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
+    fetch: async (yol, o = {}) => { const ozel = await yanit(yol, o); if (ozel) return ozel; if (o.method === 'PUT') giden.push(JSON.parse(o.body)); return cevapla(o.method === 'PUT' ? { rev: ++rev } : yol === '/api/veri' ? { rev, veri: giden.at(-1)?.veri || H.bosVeri(), claude: false } : { yeni: null }); },
+    FormData: class { constructor(f) { return Object.entries(f.alan); } }, FileReader: class { readAsDataURL() { this.result = 'x,eA=='; this.onload(); } }, AbortController, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout: (f, ms) => setTimeout(f, ms).unref(), clearTimeout, structuredClone });
+  for (const f of ['dil', 'hesap', 'grafik', 'app']) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  const kos = k => vm.runInContext(k, C), bek = () => new Promise(r => setTimeout(r, 5)); await bek();
+  const tikla = async dataset => { const b = { dataset, getAttributeNames: () => [], closest: () => b }; dinle.click.at(-1)({ target: b }); await bek(); };
+  const gonder = async (id, alan) => { dinle.submit[0]({ preventDefault: bos, target: { id, dataset: { id: '' }, alan } }); await bek(); };
+  const ver = async (...adlar) => { C.gelen = adlar.map(name => ({ name, size: 10 })); kos('dosyaAl(gelen)'); await bek(); };
+  return { E, C, giden, dinle, kos, bek, tikla, gonder, ver, ana: () => E.ana.innerHTML };
+}
+const cevapla = (o, status = 200) => ({ ok: status < 400, status, json: async () => structuredClone(o) });
+const okunan = (...L) => ({ sonuc: [{ ad: 'a.csv', islemler: L, okunan: L.length, durum: 'csv', fark: 0 }] });
+
 test('tutar ve tarih biçimleri', () => {
   for (const [s, v] of [['1.234,56', 1234.56], ['1,234.56', 1234.56], ['-6.000,00 TL', -6000], ['150,00-', -150], ['1.500', 1500], ['99.90', 99.9], ['1.234.567', 1234567], ['250', 250], ['₺89,9', 89.9]]) assert.equal(O.tutarOku(s), v, s);
   assert.ok(Number.isNaN(O.tutarOku('abc'))); assert.ok(Number.isNaN(O.tutarOku('')));
@@ -113,6 +131,36 @@ test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki
   assert.equal(say(v, 'HAVALE A'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B'), 1500); assert.equal(say(v, 'MAAS ODEME', 'HAVALE A', 'HAVALE B', 'HAVALE C'), 2000);
   assert.equal(say({ ...v, islemler: v.islemler.slice(0, 1) }, 'MAAS ODEME', 'HAVALE B'), 1000, 'ekstredeki ikinci gelir kaybolmaz');
 });
+test('yükleme: kayıt hatası görünür kalır, başka pencerede yapılan değişiklik ezilmez', async () => {
+  let kopuk = false; const L = okunan(is('2026-12-02', 'BILINMEZ', 50, '?'));
+  let e = await ekranAc((yol, o) => { if (yol === '/api/oku') return cevapla(L); if (o.method === 'PUT' && kopuk) throw new TypeError('kopuk'); });
+  await e.ver('a.csv'); kopuk = true; await e.tikla({ oku: '0' }); assert.match(e.ana(), /Kaydedilemedi/); assert.match(e.ana(), /BILINMEZ/);
+  // Okuma sürerken başka pencerede elle bir kayıt eklenir.
+  const baska = H.bosVeri(); baska.islemler.push({ id: 'b', elle: true, ...is('2026-12-01', 'pazar', 20) }); let okundu = false;
+  e = await ekranAc((yol, o) => { if (yol === '/api/oku') { okundu = true; return cevapla(L); } if (okundu && yol === '/api/veri' && o.method !== 'PUT') return cevapla({ rev: 5, veri: baska, claude: false }); if (okundu && o.method === 'PUT' && JSON.parse(o.body).rev !== 5) return cevapla({ hata: 'Liste başka bir pencerede değişmiş. Son hali yüklendi.', rev: 5, veri: baska }, 409); });
+  await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.deepEqual(e.giden.at(-1)?.veri.islemler.map(x => x.ham), ['pazar', 'BILINMEZ']);
+});
+test('yükleme: geri al, araya başka bildirim girse de yalnız ekstreyi geri alır', async () => {
+  const e = await ekranAc(yol => yol === '/api/oku' ? cevapla(okunan(is('2026-12-02', 'A', 50))) : undefined);
+  await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.equal(e.kos('V.islemler.length'), 1); const dugme = /data-geri(?:="([^"]*)")?>Geri al/.exec(e.ana());
+  e.kos("haber('Kuruldu.')"); e.kos("V.ayar.dil = 'en'"); await e.tikla({ geri: dugme[1] ?? '' }); assert.deepEqual([e.kos('V.islemler.length'), e.kos('V.ayar.dil'), e.kos('ekran')], [0, 'en', 'ilk']);
+});
+test('yükleme: okuma bitince geri tuşu boş okuma ekranına düşürmez; vazgeçince dosyalar durur', async () => {
+  let birak; const e = await ekranAc((yol, o) => yol === '/api/oku' ? new Promise((res, rej) => { birak = () => res(cevapla(okunan(is('2026-12-02', 'A', 50)))); o.signal.addEventListener('abort', () => rej(Object.assign(new Error('x'), { name: 'AbortError' }))); }) : undefined);
+  await e.ver('a.csv'); await e.tikla({ oku: '0' }); assert.equal(e.kos('ekran'), 'okuma'); await e.tikla({ vazgec: '' }); assert.equal(e.kos('ekran'), 'izin'); assert.match(e.ana(), /a\.csv/); assert.doesNotMatch(e.ana(), /class="uyari"/);
+  await e.tikla({ oku: '0' }); birak(); await e.bek(); assert.equal(e.kos('ekran'), 'ozet'); e.dinle.popstate[0]({ state: { e: 'okuma' } }); assert.notEqual(e.kos('ekran'), 'okuma');
+});
+test('grup sorma: soru, içindeki bütün işlemler için cevaplanır; ekrandaki adla ikinci grup açılmaz', async () => {
+  const e = await ekranAc(yol => yol === '/api/oku' ? cevapla(okunan(is('2026-12-02', 'KAFE X', 50, '?'), is('2026-12-05', 'KAFE X', 60, '?'), is('2026-12-06', 'NE BU', 9, '?'))) : undefined, 'en');
+  assert.equal(e.giden.at(-1)?.veri.ayar.dil, 'en', 'ilk açılıştaki dil kaydedilir ki sunucunun hataları da o dilde gelsin');
+  await e.ver('a.csv'); await e.tikla({ oku: '0' }); e.E.hep = { checked: false }; await e.tikla({ cevap: 'yeme' });
+  assert.deepEqual(e.kos('V.islemler.map(x => x.g).join()'), 'yeme,yeme,?'); assert.equal(e.kos('Object.keys(V.kurallar).length'), 0);
+  await e.gonder('yeniForm', { ad: ' groceries ' }); assert.equal(e.kos('V.islemler[2].g'), 'market'); assert.equal(e.kos('V.gruplar.length'), 8); assert.equal(e.kos('ekran'), 'ozet');
+});
+test('yükleme: açılamayan dosya sessizce düşmez, okunamayan CSV satırı söylenir', async () => {
+  const e = await ekranAc(); await e.ver('a.csv', 'tablo.xlsx'); assert.match(e.ana(), /uyari[^]*tablo\.xlsx/); await e.ver('tablo.xlsx'); assert.match(e.ana(), /Yalnız PDF ve CSV/);
+  const oku = s => O.csvOku(Buffer.from('Tarih;Açıklama;Tutar\n03.11.2026;A;-10\n' + s)); assert.equal(oku('04.11.2026;B;-5\nTOPLAM;;-15\n;;\n05.11.2026;C;0,00\n').atlanan, 0); assert.equal(oku('4 Kasım 2026;B;-5\n05.11.2026;C;on lira\n').atlanan, 2);
+});
 test('harita: çok küçük paylar da okunur boyda kalır, taşmaz', () => {
   for (const [W, Y] of [[1136, 400], [339, 520]]) { const B = H.bol([15903372, 201112, 200000, 14400, 5000, 2560], W, Y, x => x); assert.ok(B.every(b => b.x + b.w < W + .01 && b.y + b.h < Y + .01 && b.w > 60 && b.h > 45), JSON.stringify(B)); }
 });
@@ -165,6 +213,7 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   assert.equal((await fetch(U + '/..%2fserver.js')).status, 404);
   const oku = (ad, s, claudeIle = false) => fetch(U + '/api/oku', { method: 'POST', headers: { origin: U }, body: JSON.stringify({ dosyalar: [{ ad, b64: Buffer.from(s).toString('base64') }], claudeIle }) });
   const r = await (await oku('a.csv', 'Tarih;Açıklama;Tutar\n03.11.2026;DIZI;10\n03.12.2026;DIZI;10\n')).json(); assert.deepEqual(r.sonuc[0].islemler.map(x => [x.ham, x.g]), [['DIZI', '?'], ['DIZI', '?']]);
+  const iki = await (await fetch(U + '/api/oku', { method: 'POST', headers: { origin: U }, body: JSON.stringify({ dosyalar: [['iyi.csv', 'Tarih;Açıklama;Tutar\n03.11.2026;DIZI;10\n'], ['kotu.csv', 'x;y\n1;2']].map(([ad, s]) => ({ ad, b64: Buffer.from(s).toString('base64') })), claudeIle: false }) })).json(); assert.match(iki.hata, /^kotu\.csv: .*sütunlarını/, 'hangi dosyanın açılmadığı söylenir');
   assert.match((await (await oku('a.pdf', '%PDF-1.7 /Encrypt', true)).json()).hata, /şifreli/); assert.match((await (await oku('a.pdf', '%PDF-1.7')).json()).hata, /yalnız Claude/);
   assert.match((await (await oku('a.pdf', '%PDF-1.7', true)).json()).hata, /Claude Code bulunamadı/);
   // Yedekten dönülünce dönmeden önceki hal de listede kalır; klasör dışındaki dosya verilmez.

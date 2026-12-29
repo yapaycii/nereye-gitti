@@ -102,9 +102,9 @@ async function ekstreOku({ dosyalar, claudeIle }, iptal) {
     return { ad: d.ad, ...r };
   };
   const csvBak = async d => {
-    const L = csvOku(d.b); if (L.length > 5000) throw hata('{0} çok uzun. En fazla 5.000 işlem okunabiliyor.', d.ad);
+    let L; try { L = csvOku(d.b); } catch (e) { throw D.length > 1 ? Object.assign(e, { ad: d.ad }) : e; } if (L.length > 5000) throw hata('{0} çok uzun. En fazla 5.000 işlem okunabiliyor.', d.ad);
     const S = csvGrupla(L), s = claudeIle ? await claude([{ type: 'text', text: S.map((g, i) => `${i + 1};${g[0].ham.replace(/;/g, ',')};${g[0].giren ? 'giren' : 'çıkan'};${g.slice(0, 6).map(r => r.tutar).join(' ')}`).join('\n') }], csvSistem(gruplar), csvSema(G)) : null;
-    return { ad: d.ad, islemler: csvTemizle(s, S, gruplar), okunan: L.length, durum: 'csv', fark: 0 };
+    return { ad: d.ad, islemler: csvTemizle(s, S, gruplar), okunan: L.length, durum: L.atlanan ? 'fark' : 'csv', fark: 0 };
   };
   const sonuc = [], sira = D.map((d, i) => [i, d]);
   await Promise.all([1, 2, 3].map(async () => { for (let x; (x = sira.shift()) && !iptal();) { try { sonuc[x[0]] = await (pdf.includes(x[1]) ? pdfOku : csvBak)(x[1]); } catch (e) { sira.length = 0; throw e; } } }));
@@ -227,7 +227,7 @@ const sunucu = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TUR[path.extname(f)], 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP, 'X-Content-Type-Options': 'nosniff' }); res.end(fs.readFileSync(f));
   } catch (e) {
     if (res.headersSent || res.destroyed) return;
-    if (!e.kod) console.error(e); json({ hata: e.m ? cevir(dilOku(), e.m, ...e.p) : 'Bir şey ters gitti. Yeniden dene.' }, e.kod || 500);
+    if (!e.kod) console.error(e); json({ hata: e.m ? (e.ad ? e.ad + ': ' : '') + cevir(dilOku(), e.m, ...e.p) : 'Bir şey ters gitti. Yeniden dene.' }, e.kod || 500);
   }
 });
 

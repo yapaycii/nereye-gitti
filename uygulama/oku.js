@@ -44,11 +44,13 @@ function csvOku(b) {
   if (ia < 0) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
   // Bankanın yazdığı yön varsa o geçerlidir: ayrı Borç ve Alacak sütunları ya da B/A işareti.
   const tutarYon = r => { const t = tutarOku(r[iu]); if (alacak >= 0) return { giren: !t, tutar: Math.abs(t || tutarOku(r[alacak])) }; return ba >= 0 && ba !== iu ? { giren: /^A/.test(sade(r[ba])), tutar: Math.abs(t) } : { tutar: t }; };
-  let L = R.slice(bi + 1).map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
+  // Tarihi ya da tutarı okunamayan işlem satırları sayılır; toplam ve boş satırlar işlem değildir.
+  const S = R.slice(bi + 1), tutarYazi = r => (r[iu] || '') + (alacak >= 0 ? r[alacak] || '' : ''), atlanan = S.filter(r => /\d/.test(r[it]) && r[ia] && tutarYazi(r) && (!tarihOku(r[it]) || Number.isNaN(tutarYon(r).tutar))).length;
+  let L = S.map(r => ({ tarih: tarihOku(r[it]), ham: maskele(r[ia] || '').replace(/\s+/g, ' ').slice(0, 120), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
   // shortcut: yön yazmıyorsa harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan hesapta yanlış olur.
   const eksi = L.filter(x => x.tutar < 0).length > L.length / 2; L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
   if (!L.length) throw hata('Bu CSV\'de ödeme bulamadık.');
-  return L;
+  return Object.assign(L, { atlanan });
 }
 
 /* İşlem: { tarih, ham, tutar, g, ab? }. g: grup kimliği, '+' gelir, '-' sayılmaz, '?' sorulacak. Giren para eksi tutarla gelir. ab: { ad, donem } abonelikse. */

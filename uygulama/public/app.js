@@ -26,7 +26,7 @@ const ornek = R => `<span class="ornek" aria-hidden="true">${R.slice(0, 4).map(r
 let bilgiNo = 0; const bilgi = (ic, ad, isaret) => { const id = 'bilgi' + ++bilgiNo; return `<span class="bilgi"><button type="button" aria-describedby="${id}">${isaret}<span>${ad}</span></button><span role="tooltip" id="${id}">${ic}</span></span>`; };
 const hareket = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// sonuc: son okunan ekstrenin özeti; geri: "Geri al" denince dönülecek veri; yigin: üst üste açılan pencereler.
+// sonuc: son okunan ekstrenin özeti ve ondan önceki veri; geri: bildirimdeki "Geri al" denince dönülecek veri; yigin: üst üste açılan pencereler.
 let V = bosVeri(), rev = 0, claudeVar = false, ekran = 'ilk', ay = '', gun = '', sirayla = false, dosyalar = [], uyari = '', sonuc = null, geri = null, istek = null, kuyruk = Promise.resolve(), yigin = [], kutla = false, odak = '';
 const bul = id => V.abonelikler.find(a => a.id === id), isl = id => V.islemler.find(x => x.id === id), gr = id => V.gruplar.find(g => g.id === id), don = () => ekran === 'ozet' && gun || ay, donAd = () => don().length > 7 ? gunAd(don()) : ayAd(ay), gt = (id, a = don(), g) => grupToplam(V, id, a, g);
 // Tek güne bakılırken aylık sınır ve önceki ayla karşılaştırma geçerli değildir.
@@ -46,7 +46,7 @@ function sorular() { const M = new Map(); for (const x of V.islemler) if (x.g ==
 function kaydet(donus) {
   kuyruk = kuyruk.then(async () => {
     const r = await fetch('/api/veri', { method: 'PUT', body: JSON.stringify({ rev, veri: V, donus }) }), o = await r.json();
-    if (r.status === 409) { V = o.veri; rev = o.rev; uyari = o.hata; $('pencere').close(); git(ekran); } else if (!r.ok) throw new Error(o.hata); else rev = o.rev;
+    if (r.status === 409) { V = o.veri; rev = o.rev; uyari = o.hata; geri = sonuc = null; $('haber').hidden = true; $('pencere').close(); git(ekran); } else if (!r.ok) throw new Error(o.hata); else rev = o.rev;
   }).catch(e => { uyari = _('Kaydedilemedi.') + ' ' + (e instanceof TypeError ? _('Uygulama kapanmış olabilir, yeniden aç.') : e.message); $('pencere').close(); git(ekran); });
   return kuyruk;
 }
@@ -99,7 +99,7 @@ const hepKutu = (iade = false) => `<label class="tik"><input type="checkbox" id=
 function sonucYazi() {
   if (!sonuc) return ''; const { S, yeni, abone } = sonuc, F = S.filter(x => x.durum === 'fark'), yok = S.filter(x => x.durum === 'yok');
   return F.map(x => `<p class="uyari" role="alert">${esc(x.ad)}: ${x.fark ? _('okunan işlemlerle ekstredeki bakiye arasında {0} fark var.', tam(x.fark)) : _('bazı satırlar okunamadı.')} ${_('Eksik ya da yanlış okunan işlem olabilir.')}</p>`).join('')
-    + `<div class="sira"><p class="${F.length || yok.length ? '' : 'uygun'}">${yeni ? (abone ? _('{0} yeni işlem eklendi, {1} abonelik bulundu.', yeni, abone) : _('{0} yeni işlem eklendi.', yeni)) : _('Bu ekstredeki işlemlerin hepsi zaten vardı.')}${S.every(x => x.durum === 'tam') ? ' ' + _('Toplam, ekstredeki bakiyeyle aynı.') : ''}</p>${yeni ? `<button class="duz" data-geri>${_('Geri al')}</button>` : ''}</div>`
+    + `<div class="sira"><p class="${F.length || yok.length ? '' : 'uygun'}">${yeni ? (abone ? _('{0} yeni işlem eklendi, {1} abonelik bulundu.', yeni, abone) : _('{0} yeni işlem eklendi.', yeni)) : _('Bu ekstredeki işlemlerin hepsi zaten vardı.')}${S.every(x => x.durum === 'tam') ? ' ' + _('Toplam, ekstredeki bakiyeyle aynı.') : ''}</p>${yeni ? `<button class="duz" data-geri="ekstre">${_('Geri al')}</button>` : ''}</div>`
     + (yok.length ? `<p class="soft">${_('{0}: ekstrede başlangıç ve bitiş bakiyesi bulunamadı, toplamı kontrol edemedik.', yok.map(x => esc(x.ad)).join(', '))}</p>` : '');
 }
 // Giren para artıyla, çıkan yalın yazılır.
@@ -189,9 +189,10 @@ function tazele() { const y = scrollY; git(ekran, false); scrollTo(0, y); }
 
 function dosyaAl(L) {
   if (istek) return;
-  dosyalar = [...L].filter(d => /\.(pdf|csv)$/i.test(d.name));
+  const uygun = d => /\.(pdf|csv)$/i.test(d.name), olmaz = [...L].filter(d => !uygun(d)); dosyalar = [...L].filter(uygun);
   if (!dosyalar.length) uyari = _('Yalnız PDF ve CSV açılabiliyor. Excel dosyasını CSV olarak kaydedip ver.');
   else if (dosyalar.reduce((t, d) => t + d.size, 0) > 20e6) { uyari = _('Dosyalar çok büyük. Toplam 20 MB\'ı geçmesin.'); dosyalar = []; }
+  else if (olmaz.length) uyari = _('Yalnız PDF ve CSV açılabiliyor. Alınmayan: {0}', olmaz.map(d => d.name).join(', '));
   git('izin');
 }
 const b64 = d => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1] || ''); r.onerror = () => rej(new Error(_('{0} okunamadı.', d.name))); r.readAsDataURL(d); });
@@ -201,8 +202,10 @@ async function oku(claudeIle) {
     const gonder = await Promise.all(dosyalar.map(async d => ({ ad: d.name, b64: await b64(d) })));
     const r = await fetch('/api/oku', { method: 'POST', body: JSON.stringify({ dosyalar: gonder, claudeIle }), signal: i.signal }), o = await r.json();
     if (!r.ok) throw new Error(o.hata);
-    const s = aktar(V, o.sonuc.map(x => x.islemler), kimlik, o.sonuc.map(x => x.ad)); geri = V; $('haber').hidden = true; sonuc = { S: o.sonuc.map(({ islemler, ...x }) => x), yeni: s.yeni, abone: s.abone }; V = s.veri; dosyalar = []; istek = null; ay = gun = ''; kutla = true;
-    await kaydet(); git('onay');
+    // Okuma dakikalar sürebilir; bu arada başka pencerede yapılan değişiklik varsa ekstre onun üstüne eklenir.
+    await kuyruk; const g = await sunucudan('/api/veri', { signal: i.signal }); if (g.rev !== rev) { V = g.veri; rev = g.rev; }
+    const s = aktar(V, o.sonuc.map(x => x.islemler), kimlik, o.sonuc.map(x => x.ad)); geri = null; $('haber').hidden = true; sonuc = { once: V, S: o.sonuc.map(({ islemler, ...x }) => x), yeni: s.yeni, abone: s.abone }; V = s.veri; dosyalar = []; istek = null; ay = gun = ''; kutla = true;
+    git('onay'); kaydet(); // önce ekran: kayıt hatası çıkarsa üstünde görünsün
   } catch (e) {
     istek = null; if (e.name !== 'AbortError') uyari = e instanceof TypeError ? _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.') : e.message; git('izin');
   }
@@ -332,8 +335,8 @@ async function uygKapat() {
 
 // Sorudan ya da işlem penceresinden gelen seçim; yeni açılan grup da buraya düşer.
 function koy(g) {
-  const acik = $('pencere').open, x = acik ? isl(acikIslem) : sorular()[0][0];
-  grupla(V, x, g, $('hep').checked, kimlik); if (acik) bitir(); else { kaydet(); git('onay'); }
+  const acik = $('pencere').open, L = acik ? [isl(acikIslem)] : sorular()[0], hep = $('hep').checked;
+  for (const x of L) grupla(V, x, g, hep, kimlik); if (acik) bitir(); else { kaydet(); git('onay'); }
 }
 let acikIslem = '';
 
@@ -345,7 +348,7 @@ $('pencere').addEventListener('click', e => { if (disari && disMi(e)) $('pencere
 $('dosya').addEventListener('change', e => { if (e.target.files.length) dosyaAl(e.target.files); e.target.value = ''; });
 addEventListener('resize', () => grafikCiz(false));
 addEventListener('popstate', e => {
-  if ($('pencere').open || istek || !e.state) { $('pencere').close(); history.pushState({ e: ekran }, ''); } else { sonuc = null; git(e.state.e); }
+  if ($('pencere').open || istek || !e.state) { $('pencere').close(); history.pushState({ e: ekran }, ''); } else { sonuc = null; git(e.state.e === 'okuma' ? 'ozet' : e.state.e); }
 });
 addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); document.body.classList.add('surukle'); } });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('surukle'); });
@@ -353,7 +356,7 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), id = e.target.dataset.id;
-  if (e.target.id === 'yeniForm') koy(grupAc(V, f.ad, kimlik).id);
+  if (e.target.id === 'yeniForm') koy((V.gruplar.find(g => sade(gad(g)) === sade(f.ad.trim())) || grupAc(V, f.ad, kimlik)).id);
   else if (e.target.id === 'grupForm') {
     const g = gr(id), y = { ad: g && f.ad.trim() === gad(g) ? g.ad : f.ad.trim(), sinir: +f.sinir || 0, say: !!f.say }, es = V.gruplar.find(x => x !== g && [x.ad, gad(x)].some(a => sade(a) === sade(y.ad)));
     if (f.birlestir) { const v = structuredClone(V); grupBirlestir(V, g.id, f.birlestir); yigin = [null]; haber(_('{0}, {1} grubuna aktarıldı.', gad(g), gad(gr(f.birlestir))), v); }
@@ -395,7 +398,7 @@ document.addEventListener('click', e => {
   else if ('kalan' in d) { for (const x of V.islemler) if (x.g === '?' && x.tutar > 0) x.g = 'diger'; kaydet(); git('onay'); }
   else if ('iade' in d) { const s = b.parentElement.classList.toggle('iadesec'); b.setAttribute('aria-pressed', s); $('hep').checked = !s; b.nextElementSibling.textContent = s ? _('Hangi grubun iadesi? Yukarıdan seç, o gruptan düşülür.') : ''; }
   else if ('yenigrup' in d) { b.outerHTML = `<form id="yeniForm" class="yeniform"><input name="ad" required maxlength="30" pattern=".*\\S.*" aria-label="${_('Yeni grubun adı')}" placeholder="${_('Grubun adı')}"><button class="dug">${_('Ekle ve koy')}</button></form>`; $('yeniForm').ad.focus(); }
-  else if ('geri' in d) { V = geri; geri = sonuc = null; $('haber').hidden = true; kaydet(); git(ekran === 'onay' ? 'ozet' : ekran); }
+  else if ('geri' in d) { V = d.geri ? { ...sonuc.once, ayar: V.ayar } : geri; geri = sonuc = null; $('haber').hidden = true; kaydet(); git(ekran === 'onay' ? 'ozet' : ekran); }
   else if (d.ayar) pencere(grupFormu(gr(d.ayar)));
   else if (d.grupsil) { const v = structuredClone(V), g = gr(d.grupsil); grupSil(V, g.id); haber(_('{0} silindi.', gad(g)), v); yigin = [null]; bitir(); }
   else if ('tumu' in d) { ara = ''; pencere(tumPenceresi); }
@@ -447,7 +450,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape') return; $('teklif').h
 
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurulum = e; });
 addEventListener('appinstalled', () => { kurulum = null; kurulu = true; $('teklif').hidden = true; if (kurulabilir) sunucudan('/api/acilis', { method: 'POST' }).then(() => haber(_('Kuruldu. Simgesi hep açılsın diye bilgisayarla birlikte arka planda başlayacak.'))).catch(e => haber(e.message)); });
-fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; if (!rev && !/^tr/i.test(navigator.language)) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; kurulabilir = !!o.kurulabilir; surum = o.surum || ''; git('ozet', false); })
+fetch('/api/veri').then(r => r.json()).then(o => { V = o.veri; rev = o.rev; const ilkDil = !rev && !/^tr/i.test(navigator.language); if (ilkDil) V.ayar.dil = 'en'; claudeVar = o.claude; kurulu = !!o.kurulu; kurulabilir = !!o.kurulabilir; surum = o.surum || ''; git('ozet', false); if (ilkDil) kaydet(); })
   // Açılışta sessizce bakılır; yeni sürüm varsa dişlide nokta çıkar.
   .then(() => sunucudan('/api/guncelleme').then(r => { yeniSurum = r.yeni; if (yeniSurum) document.querySelector('[data-ayarlar]')?.setAttribute('data-yeni', ''); }).catch(() => { }))
   .catch(() => { uyari = _('Uygulamaya ulaşılamadı. Kapatıp yeniden aç.'); git('ilk', false); });
