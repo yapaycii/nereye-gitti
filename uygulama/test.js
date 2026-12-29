@@ -53,6 +53,7 @@ test('CSV: farklı banka biçimleri (uydurma örnekler)', () => {
   dene('Tarih;Açıklama;Tutar\r01.12.2026;MARKET;-15,00\r02.12.2026;OPET;-25,00\r', [15, 25]);
   dene('Valör Tarihi;İşlem Tarihi;Açıklama;Tutar\n03.01.27;31.12.26;MARKET;-15,00\n', [15], ['2026-12-31']);
   dene('Tarih;Açıklama;Tutar;Bakiye\n30.11.2026;DEVREDEN BAKİYE;5.000,00;5.000,00\n01.12.2026;MAAŞ;60.000,00;1\n02.12.2026;KİRA GELİRİ;10.000,00;1\n03.12.2026;MARKET;-15,00;1\n', [-60000, -10000, 15]);
+  dene('Tarih;Açıklama;Tutar\n01.12.2026;MAAŞ;60.000,00\n02.12.2026;KİRA GELİRİ;10.000,00\n03.12.2026;MARKET;-15,00\n', [-60000, -10000, 15]);
   dene('Date,Description,Debit,Credit,Balance\n01/12/2026,"SHOP, LTD","1,020.00",,100.00\n02/12/2026,SALARY,,2000.00,2100.00\n', [1020, -2000]);
   dene('Datum;Verwendungszweck;Umsatz;Soll/Haben\n01.12.2026;Miete;800,00;S\n02.12.2026;Gehalt;2.500,00;H\n', [800, -2500]);
   assert.deepEqual(dene('Umsatzanzeige;Datei erstellt am: 30.12.2026\n\nBuchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Saldo;Währung;Betrag;Währung\n30.12.2026;31.12.2026;MARKT;Lastschrift;x;1.000,00;EUR;-12,30;EUR\n29.12.2026;29.12.2026;;Entgelt;Kontoführung;1.012,30;EUR;-4,90;EUR\n', [12.3, 4.9]).map(x => x.ham), ['MARKT', 'Kontoführung']);

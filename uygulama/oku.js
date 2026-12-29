@@ -58,9 +58,9 @@ function csvOku(b) {
   const S = R.slice(bi + 1).filter(r => !BAKIYE_SATIRI.test(sade(ham(r)))), tutarYazi = r => (r[iu] || '') + (alacak >= 0 ? r[alacak] || '' : '');
   const atlanan = S.filter(r => /\d/.test(r[it]) && tutarYazi(r) && tutarYon(r).tutar !== 0 && (!tarihOku(r[it]) || !ham(r) || Number.isNaN(tutarYon(r).tutar))).length;
   let L = S.map(r => ({ tarih: tarihOku(r[it]), ham: ham(r), ...tutarYon(r) })).filter(x => x.tarih && x.ham && x.tutar);
-  // Bakiye sütunu olan hesap ekstresinde eksi çıkan paradır.
+  // Bakiye sütunu olan ya da maaşın artı yazıldığı hesap ekstresinde eksi çıkan paradır.
   // shortcut: bakiye de yön de yoksa harcama yönünü çoğunluktaki işaret belirler; geliri giderinden çok satır olan ekstrede yanlış olur.
-  const eksili = L.filter(x => x.tutar < 0).length, eksi = eksili > (B.some(h => /BAKIYE|SALDO|BALANCE/.test(h)) ? 0 : L.length / 2); L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
+  const eksili = L.filter(x => x.tutar < 0).length, eksi = eksili > (B.some(h => /BAKIYE|SALDO|BALANCE/.test(h)) || L.some(x => x.tutar > 0 && /\b(MAAS|SALARY|GEHALT|LOHN)\b/.test(sade(x.ham))) ? 0 : L.length / 2); L = L.map(x => ({ ...x, giren: x.giren ?? (x.tutar < 0) !== eksi, tutar: Math.abs(x.tutar) }));
   if (!L.length) throw hata('Bu CSV\'de ödeme bulamadık.');
   return Object.assign(L, { atlanan });
 }
