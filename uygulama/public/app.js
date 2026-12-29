@@ -392,7 +392,8 @@ document.addEventListener('submit', e => {
   }
 });
 document.addEventListener('click', e => {
-  if (!$('ayar').hidden && !e.target.closest('#ayar,[data-ayarlar]')) ayarAc(false, false);
+  // Panel açıkken sayfaya tıklamak yalnız paneli kapatır, altındakini açmaz.
+  if (!$('ayar').hidden && !e.target.closest('#ayar,[data-ayarlar]')) { ayarAc(false, false); if (e.target.closest('#ana')) return; }
   const b = e.target.closest('button, .cizim path'); if (!b) return; const d = b.dataset;
   const siradaki = () => [...V.abonelikler].sort((x, y) => yillik(y) - yillik(x)).find(a => !a.karar);
   const cikar = i => V.abonelikler.splice(V.abonelikler.findIndex(a => a.id === i), 1)[0];
