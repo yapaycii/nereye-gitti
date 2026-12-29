@@ -49,7 +49,7 @@ function csvOku(b) {
   // Yabancı para sütunu yalnız başka tutar sütunu yoksa kullanılır; yoksa dövizi boş satırlar kaybolur.
   const tl = B.findIndex(h => /TUTAR|AMOUNT|BETRAG|UMSATZ(?!ART|TYP|ANZEIGE)/.test(h) && !YABANCI.test(h) && !TARIH_B.test(h)), iu = borc >= 0 ? borc : tl >= 0 ? tl : bul(/TUTAR|AMOUNT|BETRAG/, /BORC(?!.*ALACAK)/);
   // Açıklaması boş satırda sıradaki uygun sütuna bakılır.
-  const ia = [...new Set([/ACIKLAMA|DESCRIPTION|BESCHREIBUNG/, /ISYERI|IS YERI/, /BEGUNSTIGT|EMPF.NGER|AUFTRAGGEBER|PAYEE/, /VERWENDUNGSZWECK|BUCHUNGSTEXT/, /ISLEM(?!.*(TARIH|TUTAR))/].map(x => bul(x)).filter(i => i >= 0))];
+  const ia = [...new Set([/ACIKLAMA|DESCRIPTION|BESCHREIBUNG/, /ISYERI|IS YERI/, /BEGUNSTIGT|EMPF.NGER|AUFTRAGGEBER|PAYEE/, /VERWENDUNGSZWECK/, /BUCHUNGSTEXT/, /ISLEM(?!.*(TARIH|TUTAR))/].map(x => bul(x)).filter(i => i >= 0))];
   if (!ia.length) throw hata('Bu CSV\'de açıklama sütunu bulamadık.');
   const ham = r => maskele(ia.map(i => r[i]).find(Boolean) || '').replace(/\s+/g, ' ').slice(0, 120);
   // Bankanın yazdığı yön varsa o geçerlidir: ayrı Borç ve Alacak sütunları ya da B/A işareti.
