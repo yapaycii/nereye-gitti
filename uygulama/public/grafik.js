@@ -20,7 +20,7 @@ const Grafik = (() => {
     const n = (q, y) => `${(q * Math.cos(y)).toFixed(2)} ${(q * Math.sin(y)).toFixed(2)}`;
     const dilim = S.map(x => { const d = Math.min(pay(x) / yay, .9999) * 2 * Math.PI, b = a + d, u = d > Math.PI ? 1 : 0, y = `<path ${x.veri} data-ipucu="${yazi(x)}" fill="${x.renk}" d="M${n(R, a)}A${R} ${R} 0 ${u} 1 ${n(R, b)}L${n(r, b)}A${r} ${r} 0 ${u} 0 ${n(r, a)}Z"/>`; a = b; return y; }).join('');
     return `<div class="pasta"><div class="halka"><svg viewBox="-103 -103 206 206" aria-hidden="true">${dilim}</svg><p>${orta[0]}<b>${orta[1]}</b></p></div>
-      <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="soft">${yuzde(Math.round(yuz(x.t, top)) || '&lt;1')}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
+      <ul class="liste">${S.map(x => `<li><button class="satir" ${ozn(x, yazi)}><i class="renk" style="background:${x.renk}"></i><b class="yay">${x.ad}</b><span class="y-soluk">${yuzde(Math.round(yuz(x.t, top)) || '&lt;1')}</span><span class="tut">${tl(x.t)}</span></button></li>`).join('')}</ul></div>`;
   }
 
   // Sınır kesik çizgiyle durur; sınırı aşan çubuğun tamamı kırmızıdır. en: çubuğun tamamının karşılığı.
