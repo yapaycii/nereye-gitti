@@ -3,6 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const H = require('./public/hesap.js'), O = require('./oku.js');
 let n = 0; const kimlik = () => 'k' + ++n;
 const is = (tarih, ham, tutar, g = 'market', ab) => ({ tarih, ham, tutar, g, ...(ab ? { ab: { ad: ab, donem: 'ay' } } : {}) }), dizi = (tarih, tutar) => is(tarih, 'DIZIFLIX.COM', tutar, 'abone', 'Diziflix');
+const P = (tr, en) => H.ILKDIL === 'en' ? en : tr; // bu paketin dilinde beklenen
 const trVeri = () => { const v = H.bosVeri(); v.ayar.dil = 'tr'; return v; }; // Türkçe seçmiş kullanıcı
 const GR = H.bosVeri().gruplar, kur = (...L) => H.aktar(H.bosVeri(), [L], kimlik).veri;
 
@@ -14,14 +15,14 @@ async function ekranAc(yanit = () => { }, ilk = trVeri) {
   const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: al, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: al, matchMedia: () => ({ matches: true }), history: { state: null, replaceState: bos, pushState: bos }, localStorage: { getItem: () => '1' }, crypto: { randomUUID: () => 'g' + n++ },
     fetch: async (yol, o = {}) => { const ozel = await yanit(yol, o); if (ozel) return ozel; if (o.method === 'PUT') giden.push(JSON.parse(o.body)); return cevapla(o.method === 'PUT' ? { rev: ++rev } : yol === '/api/veri' ? { rev, veri: giden.at(-1)?.veri || ilk(), claude: false } : { yeni: null }); },
     FormData: class { constructor(f) { return Object.entries(f.alan); } }, FileReader: class { readAsDataURL() { this.result = 'x,eA=='; this.onload(); } }, AbortController, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout: (f, ms) => setTimeout(f, ms).unref(), clearTimeout, structuredClone });
-  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f), 'utf8'), C);
   const kos = k => vm.runInContext(k, C), bek = () => new Promise(r => setTimeout(r, 5)); await bek();
   const tikla = async dataset => { const b = { dataset, getAttributeNames: () => [], closest: () => b }; dinle.click.at(-1)({ target: b }); await bek(); };
   const gonder = async (id, alan) => { dinle.submit[0]({ preventDefault: bos, target: { id, dataset: { id: '' }, alan } }); await bek(); };
   const ver = async (...adlar) => { C.gelen = adlar.map(name => ({ name, size: 10 })); kos('dosyaAl(gelen)'); await bek(); };
   return { E, C, giden, dinle, kos, bek, tikla, gonder, ver, ana: () => E.ana.innerHTML };
 }
-const EKRAN = ['dil', 'hesap', 'grafik', 'ikonlar', 'app'], serit = { kabukta: false, cik() { } };
+const EKRAN = ['dil.js', 'hesap.js', 'grafik.js', 'ikonlar.js', 'app.js'], serit = { kabukta: false, cik() { } };
 const cevapla = (o, status = 200) => ({ ok: status < 400, status, json: async () => structuredClone(o) });
 const okunan = (...L) => ({ sonuc: [{ ad: 'a.csv', islemler: L, okunan: L.length, durum: 'csv', fark: 0 }] });
 
@@ -135,7 +136,7 @@ test('gelir: art arda eklenir, ekleme düğmesi görünür kalır, ekstreyle iki
   const vm = require('vm'), dinle = {}, E = {}, giden = [], tek = () => n++, bos = () => { }, oge = () => ({ addEventListener: bos, focus: bos, showModal() { this.open = true; }, close() { this.open = false; }, querySelector: oge, setAttribute: bos, classList: { add: bos, remove: bos, toggle: bos }, dataset: {}, clientWidth: 1000, innerHTML: '' });
   const C = vm.createContext({ Serit: serit, document: { scrollingElement: {},  getElementById: i => E[i] ??= oge(), addEventListener: (k, f) => { (dinle[k] ??= []).push(f); }, querySelector: oge, querySelectorAll: () => [], documentElement: {}, body: oge() }, addEventListener: bos, matchMedia: () => ({ matches: true }), history: { state: null, replaceState: bos, pushState: bos }, crypto: { randomUUID: () => 'g' + tek() },
     fetch: async (_u, o) => { if (o) giden.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => o ? { rev: giden.length } : { rev: 0, veri: trVeri(), claude: false } }; }, FormData: class { constructor(f) { return Object.entries(f.alan); } }, scrollTo: bos, scrollY: 0, innerWidth: 1280, innerHeight: 800, setTimeout, clearTimeout, structuredClone });
-  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f + '.js'), 'utf8'), C);
+  for (const f of EKRAN) vm.runInContext(fs.readFileSync(path.join(__dirname, 'public', f), 'utf8'), C);
   const bek = () => new Promise(r => setImmediate(r)), tarih = '2026-12-26'; await bek();
   const ekle = async (ad, tutar) => { dinle.submit[0]({ preventDefault: bos, target: { id: 'islemForm', dataset: { id: '' }, alan: { tur: 'gelir', ad, tutar, tarih, g: 'ev' } } }); await bek(); };
   for (const [i, ad] of ['Maaş', 'Ek iş', 'Maaş'].entries()) {
@@ -167,10 +168,10 @@ test('yükleme: okuma bitince geri tuşu boş okuma ekranına düşürmez; vazge
 });
 test('grup sorma: soru, içindeki bütün işlemler için cevaplanır; ekrandaki adla ikinci grup açılmaz', async () => {
   const e = await ekranAc(yol => yol === '/api/oku' ? cevapla(okunan(is('2026-12-02', 'KAFE X', 50, '?'), is('2026-12-05', 'KAFE X', 60, '?'), is('2026-12-06', 'NE BU', 9, '?'))) : undefined, H.bosVeri);
-  assert.match(e.ana(), /Where did your money go/, 'yeni kullanıcı İngilizce başlar');
+  assert.match(e.ana(), P(/nereye gitti/, /Where did your money go/), 'yeni kullanıcı paketin diliyle başlar');
   await e.ver('a.csv'); await e.tikla({ oku: '0' }); e.E.hep = { checked: false }; await e.tikla({ cevap: 'yeme' });
   assert.deepEqual(e.kos('V.islemler.map(x => x.g).join()'), 'yeme,yeme,?'); assert.equal(e.kos('Object.keys(V.kurallar).length'), 0);
-  await e.gonder('yeniForm', { ad: ' groceries ' }); assert.equal(e.kos('V.islemler[2].g'), 'market'); assert.equal(e.kos('V.gruplar.length'), 8); assert.equal(e.kos('ekran'), 'ozet');
+  await e.gonder('yeniForm', { ad: P(' MARKET ', ' groceries ') }); assert.equal(e.kos('V.islemler[2].g'), 'market'); assert.equal(e.kos('V.gruplar.length'), 8); assert.equal(e.kos('ekran'), 'ozet');
 });
 test('yükleme: açılamayan dosya sessizce düşmez, okunamayan CSV satırı söylenir', async () => {
   const e = await ekranAc(); await e.ver('a.csv', 'tablo.xlsx'); assert.match(e.ana(), /uyari[^]*tablo\.xlsx/); await e.ver('tablo.xlsx'); assert.match(e.ana(), /Yalnız PDF ve CSV/);
@@ -199,7 +200,7 @@ test('grafik: sınır çizgisi, eksen, akış toplamı', () => {
 });
 test('ilk sürümün verisi açılır', () => {
   const v = H.tamamla({ abonelikler: [{ id: 'a' }], sorulacak: [{ id: 'b' }], degil: ['X'], biten: [] });
-  assert.deepEqual([H.bosVeri().ayar.dil, v.ayar.dil, H.tamamla({ ayar: { dil: 'en' } }).ayar.dil], ['en', 'tr', 'en'], 'eski kullanıcının gördüğü dil değişmez');
+  assert.deepEqual([H.bosVeri().ayar.dil, v.ayar.dil, H.tamamla({ ayar: { dil: 'en' } }).ayar.dil], [H.ILKDIL, 'tr', 'en'], 'eski kullanıcının gördüğü dil değişmez');
   assert.deepEqual([v.abonelikler.length, v.gruplar.length, v.islemler.length, v.degil[0], 'sorulacak' in v], [2, 8, 0, 'X', false]);
 });
 test('hatırlatma: bir kez, kalsın aylık susar, yıllık bir hafta önce', () => {
@@ -221,7 +222,7 @@ test('sunucu: kayıt, çakışma, yetki, bozuk dosya, CSV', async t => {
   assert.equal((await al()).claude, false); assert.equal((await (await fetch(U + '/api/ben')).json()).surum, require('./surum.json').surum);
   assert.equal((await fetch(U + '/api/guncelle', { method: 'POST', headers: { origin: U } })).status, 422, 'denetlemeden kurulmaz');
   const v = kur(dizi('2026-12-03', 230)); v.ayar.dil = 'tr';
-  assert.equal((await al()).veri.ayar.dil, 'en'); assert.equal((await put({ rev: 0, veri: v }, 'http://kotu.example')).status, 403);
+  assert.equal((await al()).veri.ayar.dil, H.ILKDIL); assert.equal((await put({ rev: 0, veri: v }, 'http://kotu.example')).status, 403);
   assert.equal((await put({ rev: 0, veri: { ...v, abonelikler: [{ id: 'x' }] } })).status, 400);
   assert.equal((await put({ rev: 0, veri: { ...v, gruplar: v.gruplar.filter(g => g.id !== 'abone') } })).status, 400, 'grupsuz kalan işlem kaydedilmez');
   assert.equal((await put({ rev: 0, veri: v })).status, 200); assert.equal((await put({ rev: 0, veri: H.bosVeri() })).status, 409);
@@ -253,10 +254,12 @@ test('güncelleme denetimi: istek sınırı, sunucu hatası ve internetsizlik ay
   fs.cpSync(__dirname, path.join(kok, 'uygulama'), { recursive: true }); fs.writeFileSync(path.join(kok, 'uygulama', 'surum.json'), JSON.stringify({ surum: '1.0.0', denetim: `http://127.0.0.1:${github.address().port}/releases/latest` }));
   const p = spawn(process.execPath, ['server.js', '--port=4392', '--sessiz'], { cwd: path.join(kok, 'uygulama'), env: { ...process.env, YAPAYCI_TEST: path.join(kok, 'deneme') } }), cikti = new Promise(r => p.once('exit', r)); t.after(async () => { p.kill(); await cikti; github.closeAllConnections(); github.close(); fs.rmSync(kok, { recursive: true, force: true }); }); await new Promise(r => p.stdout.once('data', r));
   const bak = async (...c) => { cevap = c; return (await fetch(U + '/api/guncelleme')).json(); };
-  assert.match((await bak(403, { 'x-ratelimit-remaining': '0' }, '{}')).hata, /too many requests/); assert.match((await bak(429, {}, '')).hata, /too many requests/);
-  for (const c of [[403, {}, '{}'], [500, {}, ''], [200, {}, '<html>']]) assert.match((await bak(...c)).hata, /not responding/);
-  assert.equal((await bak(200, {}, JSON.stringify({ tag_name: 'v1.0.1', assets: [] }))).yeni.surum, '1.0.1');
-  github.closeAllConnections(); await new Promise(r => github.close(r)); assert.match((await (await fetch(U + '/api/guncelleme')).json()).hata, /internet connection/);
+  assert.match((await bak(403, { 'x-ratelimit-remaining': '0' }, '{}')).hata, P(/çok istek aldı/, /too many requests/)); assert.match((await bak(429, {}, '')).hata, P(/çok istek aldı/, /too many requests/));
+  for (const c of [[403, {}, '{}'], [500, {}, ''], [200, {}, '<html>']]) assert.match((await bak(...c)).hata, P(/yanıt vermiyor/, /not responding/));
+  assert.equal((await bak(200, {}, JSON.stringify({ tag_name: 'v1.0.1', body: 'Türkçe not.\r\n\r\n---\r\n\r\n**English**\r\n\r\nEnglish note.', assets: [] }))).yeni.notlar, P('Türkçe not.', 'English note.'));
+  const v = await (await fetch(U + '/api/veri')).json(); assert.equal(v.veri.ayar.dil, H.ILKDIL); assert.equal(v.rev, 0);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(kok, 'veri', 'veri.json'), 'utf8')).veri.ayar.dil, H.ILKDIL, 'dil ilk açılışta yazılır');
+  github.closeAllConnections(); await new Promise(r => github.close(r)); assert.match((await (await fetch(U + '/api/guncelleme')).json()).hata, P(/İnternet bağlantını/, /internet connection/));
 });
 test('açılışta başlatma ve kaldırma: yalnız kendi dosyaları, veri istenmezse kalır', { skip: process.platform !== 'win32' }, async t => {
   // Ayrı klasör, kapı, kimlik ve kısayol yeri: gerçek kuruluma dokunmaz. Geri Dönüşüm Kutusu'na birkaç küçük deneme dosyası gider.

@@ -10,6 +10,8 @@ Banka ya da kart ekstreni ver, paranın nereye gittiğini gör. Harcamalarını 
    - **Claude ile kur** (önerilen): PDF ve CSV ekstreyi Claude okuyup gruplar. Ücretli bir Claude planı (Pro ya da Max) gerekir.
    - **Claude olmadan kur**: yalnız CSV okur, her iş yerinin grubunu bir kez sana sorar.
 
+Bu paket baştan sona Türkçedir. İngilizce paket ayrı dosyadır: [Money-Trail.zip](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Money-Trail.zip). Dil Ayarlar'dan da değişir; güncelleme dilini ve verilerini değiştirmez.
+
 Uygulama kendi penceresinde açılır, ilk açılışta masaüstüne ve Başlat menüsüne kısayolunu koyar. Kaldırmak için Ayarlar'da **Uygulamayı kaldır** var.
 
 Windows "bilgisayarınız korundu" derse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla. Mac'te **Mac** klasöründeki dosyaları kullan; Mac'te henüz denenmedi.
@@ -42,10 +44,10 @@ Kod [MIT lisanslı](LICENSE): indirip kendi bilgisayarında değiştirebilir, ke
 
 ---
 
-# Nereye Gitti (English)
+# Money Trail (English)
 
 Add your bank or card statement and see where your money went.
 
-**[Download Nereye-Gitti.zip](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Nereye-Gitti.zip)**, unzip it, then double-click **Claude ile kur** (with Claude, reads PDF and CSV, needs a paid Claude plan) or **Claude olmadan kur** (without Claude, CSV only). Your spending is stored only on your computer. If you want Claude to read a statement, it goes only to your own Claude account, and the app asks you first.
+**[Download Money-Trail.zip](https://github.com/yapaycii/nereye-gitti/releases/latest/download/Money-Trail.zip)**, unzip it, then double-click **Install with Claude** (reads PDF and CSV, needs a paid Claude plan) or **Install without Claude** (CSV only). The code in this repository is in Turkish; the English package is built from it. Your spending is stored only on your computer. If you want Claude to read a statement, it goes only to your own Claude account, and the app asks you first.
 
 Open source under the [MIT license](LICENSE): change it on your own computer and share your own version. Only Yapaycı writes to this repository; use **Fork** for your copy. The Gabarito font is separate, under the SIL OFL.

@@ -31,6 +31,10 @@ function oku(f, yoksa) {
     return yoksa;
   }
 }
+// İlk açılışta dil hemen yazılır ki sonraki güncellemeler değiştirmesin. 1.2.1 ve öncesi İngilizce açılıyordu; hiç kayıt yapmadan güncelleyen öyle devam eder.
+function ilkKayit() {
+  if (fs.existsSync(F.veri)) return; const v = H.bosVeri(); if (fs.readdirSync(VERI).some(x => x.startsWith('yedek-guncelleme-'))) v.ayar.dil = 'en'; yaz(F.veri, { rev: 0, veri: v });
+}
 const veriOku = () => { const o = oku(F.veri, { rev: 0, veri: H.bosVeri() }); return { ...o, veri: H.tamamla(o.veri) }; };
 
 /* ---------- Claude Code: araçları kapalı, ekstre yalnızca mesajın içinde gider ---------- */
@@ -136,12 +140,14 @@ function tik() {
 const yeniMi = (a, b) => { const [x, y] = [a, b].map(s => String(s).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const DEPO = SURUM.denetim.replace('https://api.github.com/repos/', 'https://github.com/').replace(/latest$/, ''), UA = { 'User-Agent': 'Nereye-Gitti' };
 let sonSurum = null;
+// Sürüm notu iki dilli: önce Türkçe, --- çizgisinden sonra İngilizce.
+const notSec = (b, dil) => { const p = String(b).replace(/\r/g, '').split(/\n-{3,}[ \t]*\n/); return (dil === 'en' ? p.at(-1) : p[0]).replace(/^\s*\*\*English:?\*\*:?/, '').trim(); };
 async function guncellemeBak() {
   let r, m; try { r = await fetch(SURUM.denetim, { signal: AbortSignal.timeout(8000), headers: { ...UA, Accept: 'application/vnd.github+json' } }); }
   catch { throw hata('Güncelleme bilgisi alınamadı. İnternet bağlantını kontrol et.'); }
   if (r.status === 429 || (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0')) throw hata('GitHub bu bağlantıdan çok istek aldı. Bir saat sonra yeniden dene.'); // girişsiz sınır: saatte 60
   try { if (!r.ok) throw new Error(r.status); m = await r.json(); } catch { throw hata('GitHub şu an yanıt vermiyor. Biraz sonra yeniden dene.'); }
-  const surum = String(m.tag_name).replace(/^v/i, ''), p = (m.assets || []).find(x => x.name === 'Nereye-Gitti.zip'), not = String(m.body || '');
+  const surum = String(m.tag_name).replace(/^v/i, ''), p = (m.assets || []).find(x => x.name === 'Nereye-Gitti.zip'), not = notSec(m.body || '', dilOku());
   sonSurum = /^\d+\.\d+\.\d+$/.test(surum) && yeniMi(surum, SURUM.surum) ? { surum, paket: WIN && String(p?.browser_download_url).startsWith(DEPO + 'download/') ? p : null } : null;
   return { yeni: sonSurum && { surum, notlar: not.length > 280 ? not.slice(0, 280).replace(/\s+\S*$/, '') + '…' : not, kur: !!sonSurum.paket, sayfa: DEPO + 'latest' } };
 }
@@ -186,7 +192,7 @@ const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'sel
 let okunuyor = false;
 const izinli = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const govde = (req, max) => new Promise((res, rej) => { const l = []; let n = 0; req.on('data', d => { n += d.length; if (n <= max) l.push(d); }); req.on('end', () => n > max ? rej(Object.assign(hata('Dosyalar çok büyük. Toplam 20 MB\'ı geçmesin.'), { kod: 413 })) : res(Buffer.concat(l))); req.on('error', rej); });
-const dilOku = () => { try { return veriOku().veri.ayar.dil; } catch { return 'en'; } };
+const dilOku = () => { try { return veriOku().veri.ayar.dil; } catch { return H.ILKDIL; } };
 const sunucu = http.createServer(async (req, res) => {
   const json = (o, k = 200) => { if (k !== 200 && o.hata) o = { ...o, hata: cevir(dilOku(), o.hata) }; res.writeHead(k, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   try {
@@ -259,4 +265,4 @@ sunucu.on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
   http.get(`http://127.0.0.1:${PORT}/api/ben`, { timeout: 4000 }, r => { let o = ''; r.on('data', d => o += d); r.on('end', () => { let b = {}; try { b = JSON.parse(o); } catch { } if (b.uygulama === 'nereye-gitti') { if (!devralindi && yeniMi(SURUM.surum, b.surum || '0')) return devral(); pencereAc(); setTimeout(() => process.exit(0), 1500); } else kapiDolu(); }); }).on('timeout', function () { this.destroy(new Error('yanıt yok')); }).on('error', kapiDolu);
 });
-sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); ilkPencere(); tik(); setInterval(tik, 10 * 60e3); });
+sunucu.listen(PORT, '127.0.0.1', () => { console.log(`Nereye Gitti: http://127.0.0.1:${PORT}`); pencereAc(); ilkKayit(); ilkPencere(); tik(); setInterval(tik, 10 * 60e3); });

@@ -25,7 +25,7 @@ foreach ($l in (Join-Path $baslat $ad), (Join-Path $masa $ad), (Join-Path $Acili
   $k = $kabuk.CreateShortcut($l)
   if ($k.TargetPath -eq $Exe -or $k.WorkingDirectory -eq (Join-Path $Kok 'uygulama')) { Kutuya $l }
 }
-$dosyalar = 'uygulama', 'Mac', ([IO.Path]::GetFileName($Exe)), 'Claude ile kur.exe', 'Claude olmadan kur.exe', 'BENIOKU.txt', 'CLAUDE.md', 'LICENSE'
+$dosyalar = 'uygulama', 'Mac', ([IO.Path]::GetFileName($Exe)), 'Claude ile kur.exe', 'Claude olmadan kur.exe', 'BENIOKU.txt', 'CLAUDE.md', 'LISANS.txt', 'LICENSE'
 if ($VeriDe) { $dosyalar += 'veri' }
 foreach ($d in $dosyalar) { Kutuya (Join-Path $Kok $d) }
 if (-not (Get-ChildItem -LiteralPath $Kok -Force)) { Kutuya $Kok }

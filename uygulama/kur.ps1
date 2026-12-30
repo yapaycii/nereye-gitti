@@ -3,7 +3,7 @@
 #   kur.ps1 -Claude  Node.js ve Claude Code'u kurmayı teklif eder, sonra kurulumu Claude'a devreder (KURULUM.md).
 param([switch]$Claude)
 $ErrorActionPreference = 'Stop'
-$tr = (Get-UICulture).Name -like 'tr*'
+$tr = $true  # İngilizce paketin betikleri iki_dil.py ile üretilir
 function M($t, $e) { if ($tr) { $t } else { $e } }
 function Sor($t, $e) { $c = Read-Host ((M $t $e) + (M ' (E/H)' ' (Y/N)')); return $c -match '^\s*(e|y|evet|yes)' }
 function Bitir($kod) { Read-Host (M 'Kapatmak için Enter''a bas' 'Press Enter to close') | Out-Null; exit $kod }

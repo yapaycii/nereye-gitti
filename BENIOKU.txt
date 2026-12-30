@@ -44,22 +44,3 @@ Mac'te ve 1.0.0'da: Ayarlar'dan uygulamayı kapat, yeni zip'teki dosyaları bu
 klasörün üzerine kopyala. Harcamaların olduğu gibi kalır.
 Kaldırmak için: Ayarlar > Uygulamayı kaldır. Harcama verin, sen kutuyu
 işaretlemezsen klasörde kalır. Mac'te uygulamayı kapatıp klasörü sil.
-
-
-ENGLISH
-=======
-Add your bank or card statement and see where your money went.
-Extract this folder from the zip first, then double-click:
-
-"Claude ile kur"        with Claude: reads PDF and CSV, sorts spending for you
-                        (needs a paid Claude plan)
-"Claude olmadan kur"    without Claude: CSV only, you choose the groups
-
-The app adds its own shortcuts the first time it opens. To remove it:
-Settings > Uninstall the app.
-
-On a Mac, use the files in the "Mac" folder (right-click > Open).
-If Windows says it protected your PC: "More info" > "Run anyway".
-Your spending is stored only on this computer, in the "veri" folder. If you
-want Claude to read a statement, it goes only to your own Claude account, and
-the app asks you first.

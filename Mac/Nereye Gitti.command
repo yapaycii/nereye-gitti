@@ -6,10 +6,10 @@ for y in /opt/homebrew/bin/node /usr/local/bin/node; do
   if [ -z "$NODE" ] && [ -x "$y" ]; then NODE="$y"; fi
 done
 if [ -z "$NODE" ]; then
-  echo "Node.js bulunamadı. Önce \"Claude olmadan kur\" dosyasını aç. / Node.js not found. Open \"Claude olmadan kur\" first."
+  echo "Node.js bulunamadı. Önce \"Claude olmadan kur\" dosyasını aç."
   read -r -p "Enter "
   exit 1
 fi
 nohup "$NODE" server.js --ac >/dev/null 2>&1 &
 disown
-echo "Nereye Gitti açılıyor. Bu pencereyi kapatabilirsin. / Nereye Gitti is opening. You can close this window."
+echo "Nereye Gitti açılıyor. Bu pencereyi kapatabilirsin."
